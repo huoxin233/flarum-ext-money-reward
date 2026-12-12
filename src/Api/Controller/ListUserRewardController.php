@@ -14,9 +14,11 @@ namespace Huoxin\MoneyReward\Api\Controller;
 
 use Flarum\Api\Controller\AbstractListController;
 use Flarum\Http\RequestUtil;
+use Flarum\Post\PostRepository;
 use Flarum\User\UserRepository;
 use Huoxin\MoneyReward\Api\Serializer\RewardSerializer;
 use Huoxin\MoneyReward\Model\Reward;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
 use Tobscure\JsonApi\Document;
@@ -32,7 +34,8 @@ class ListUserRewardController extends AbstractListController
     ];
 
     public function __construct(
-        protected UserRepository $repository
+        protected UserRepository $repository,
+        protected PostRepository $posts
     ) {
     }
 
@@ -44,10 +47,39 @@ class ListUserRewardController extends AbstractListController
 
         $actor->assertCan('seeMoneyRewardHistory', $user);
 
-        return Reward::query()
-            ->where('giver_user_id', $user->id)
-            ->orWhere('receiver_user_id', $user->id)
+        /** @var Collection<int, Reward> $rewards */
+        $rewards = Reward::query()
+            ->where(function ($query) use ($user) {
+                $query->where('giver_user_id', $user->id)
+                    ->orWhere('receiver_user_id', $user->id);
+            })
             ->orderBy('created_at', 'desc')
             ->get();
+
+        if (! $actor->hasPermission('huoxin-money-reward.auditPrivateRewards')) {
+            $postIds = $rewards->pluck('post_id')->filter()->unique()->values()->all();
+            $visibleMap = $postIds !== []
+                ? array_flip($this->posts->filterVisibleIds($postIds, $actor))
+                : [];
+
+            foreach ($rewards as $reward) {
+                if ($reward->post_id !== null && ! isset($visibleMap[(int) $reward->post_id])) {
+                    $reward->setRelation('post', null);
+                    $reward->setAttribute('post_redacted', true);
+                }
+            }
+        }
+
+        $this->loadRelations($rewards, ['giver', 'receiver'], $request);
+
+        $visibleRewards = new Collection(
+            $rewards->filter(fn (Reward $reward) => $reward->post_id !== null && ! $reward->getAttribute('post_redacted'))->all()
+        );
+
+        if ($visibleRewards->isNotEmpty()) {
+            $this->loadRelations($visibleRewards, ['post.discussion'], $request);
+        }
+
+        return $rewards;
     }
 }

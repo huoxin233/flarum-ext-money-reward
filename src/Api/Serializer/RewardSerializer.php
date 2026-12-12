@@ -29,16 +29,23 @@ class RewardSerializer extends AbstractSerializer
      */
     protected function getDefaultAttributes($reward): array
     {
+        $redacted = (bool) $reward->getAttribute('post_redacted');
+
         return [
             'amount' => $reward->amount,
             'new_money' => $reward->new_money,
-            'comment' => $reward->comment,
+            'comment' => $redacted ? '' : $reward->comment,
+            'postRedacted' => $redacted,
             'createdAt' => $this->formatDate($reward->created_at),
         ];
     }
 
     public function post($reward): ?Relationship
     {
+        if ($reward->getAttribute('post_redacted')) {
+            return null;
+        }
+
         return $this->hasOne($reward, BasicPostSerializer::class);
     }
 

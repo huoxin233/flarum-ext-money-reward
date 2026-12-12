@@ -16,6 +16,7 @@ export default class Reward extends Model {
   amount = Model.attribute<number>('amount');
   newMoney = Model.attribute<boolean>('new_money');
   comment = Model.attribute<string>('comment');
+  postRedacted = Model.attribute<boolean>('postRedacted');
   createdAt = Model.attribute('createdAt', Model.transformDate);
   post = Model.hasOne<Post>('post');
   giver = Model.hasOne<User>('giver');

@@ -57,6 +57,7 @@ huoxin-money-reward:
       from: 来自
       to: 给
       post: "来自讨论“{title}”中的 <a>帖子 #{number}</a>"
+      privatePost: 来自私密或已隐藏的帖子
       comment: "留言："
     notification:
       moneyReceived: 你收到了 {amount}

@@ -57,6 +57,7 @@ huoxin-money-reward:
       from: from
       to: to
       post: 'for <a>post #{number}</a> in discussion "{title}"'
+      privatePost: in a private or hidden post
       comment: "Comment:"
     notification:
       moneyReceived: You have received {amount}
