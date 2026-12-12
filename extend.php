@@ -24,11 +24,14 @@ use Huoxin\MoneyReward\Access\PostPolicy;
 use Huoxin\MoneyReward\Access\UserPolicy;
 use Huoxin\MoneyReward\Api\Controller\CreateRewardController;
 use Huoxin\MoneyReward\Api\Controller\ListUserRewardController;
+use Huoxin\MoneyReward\Api\Controller\SendMoneyController;
 use Huoxin\MoneyReward\Api\ForumAttributes;
 use Huoxin\MoneyReward\Api\PostAttributes;
+use Huoxin\MoneyReward\Api\Serializer\MoneyToAllRecordSerializer;
 use Huoxin\MoneyReward\Api\Serializer\RewardSerializer;
 use Huoxin\MoneyReward\Api\UserAttributes;
 use Huoxin\MoneyReward\Model\Reward;
+use Huoxin\MoneyReward\Notification\MoneyReceivedBlueprint;
 
 return [
     (new Extend\Frontend('forum'))
@@ -43,7 +46,8 @@ return [
 
     (new Extend\Routes('api'))
         ->post('/posts/{id}/money-rewards', 'money-rewards.create', CreateRewardController::class)
-        ->get('/users/{id}/money-rewards', 'money-rewards.history', ListUserRewardController::class),
+        ->get('/users/{id}/money-rewards', 'money-rewards.history', ListUserRewardController::class)
+        ->post('/money-to-all', 'money-to-all', SendMoneyController::class),
 
     (new Extend\ApiSerializer(ForumSerializer::class))
         ->attributes(ForumAttributes::class),
@@ -75,4 +79,7 @@ return [
         ->default('huoxin-money-reward.min', 0)
         ->default('huoxin-money-reward.max', 0)
         ->default('huoxin-money-reward.decimals', 0),
+
+    (new Extend\Notification())
+        ->type(MoneyReceivedBlueprint::class, MoneyToAllRecordSerializer::class, ['alert']),
 ];

@@ -22,6 +22,7 @@ import Reward from './models/Reward';
 import RewardHistoryPage from './components/RewardHistoryPage';
 import RewardModal from './components/RewardModal';
 import PostRewards from './components/PostRewards';
+import MoneyReceivedNotification from './components/MoneyReceivedNotification';
 
 app.initializers.add('huoxin-money-reward', () => {
   app.routes.userMoneyRewardHistory = {
@@ -30,6 +31,8 @@ app.initializers.add('huoxin-money-reward', () => {
   };
 
   app.store.models['money-rewards'] = Reward;
+  app.store.models.moneyToAll = Model;
+  app.notificationComponents.moneyToAll = MoneyReceivedNotification;
 
   // @ts-ignore Extending Post prototype at runtime
   Post.prototype.moneyRewards = Model.hasMany('moneyRewards');

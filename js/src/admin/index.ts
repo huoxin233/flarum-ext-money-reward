@@ -9,10 +9,26 @@
  */
 
 import app from 'flarum/admin/app';
+import Button from 'flarum/common/components/Button';
+import SendMoneyModal from './components/SendMoneyModal';
 
 app.initializers.add('huoxin-money-reward', () => {
   app.extensionData
     .for('huoxin-money-reward')
+    .registerSetting(() => {
+      return m(
+        '.Form-group',
+        Button.component(
+          {
+            className: 'Button',
+            onclick: () => {
+              app.modal.show(SendMoneyModal);
+            },
+          },
+          app.translator.trans('huoxin-money-reward.admin.settings.send')
+        )
+      );
+    })
     .registerSetting({
       type: 'switch',
       setting: 'huoxin-money-reward.create_money_by_default',
