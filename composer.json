@@ -1,19 +1,35 @@
 {
     "name": "huoxin/money-reward",
-    "description": "Transfer money to users",
+    "description": "Transfer money to other users through post rewards and distribute money to all users",
     "keywords": [
-        "flarum"
+        "flarum",
+        "money",
+        "rewards"
     ],
     "type": "flarum-extension",
     "license": "MIT",
     "require": {
-        "flarum/core": "^1.2.0"
+        "flarum/core": "^1.2.0",
+        "antoinefr/flarum-ext-money": "*"
+    },
+    "suggest": {
+        "huoxin/money-with-history": "Provides atomic BalanceManager transfers and full transaction history"
+    },
+    "conflict": {
+        "clarkwinkelmann/flarum-ext-money-rewards": "*",
+        "clarkwinkelmann/flarum-ext-money-to-all": "*"
     },
     "authors": [
         {
             "name": "huoxin",
             "email": "23447157+huoxin233@users.noreply.github.com",
             "role": "Developer"
+        },
+        {
+            "name": "Clark Winkelmann",
+            "homepage": "https://clarkwinkelmann.com/",
+            "email": "clark.winkelmann@gmail.com",
+            "role": "Original Author"
         }
     ],
     "autoload": {
@@ -24,11 +40,11 @@
     "extra": {
         "flarum-extension": {
             "title": "Money Reward",
-            "category": "",
+            "category": "feature",
             "icon": {
-                "name": "",
-                "color": "",
-                "backgroundColor": ""
+                "name": "fas fa-money-bill",
+                "color": "#fff",
+                "backgroundColor": "#684ba6"
             }
         },
         "flarum-cli": {
