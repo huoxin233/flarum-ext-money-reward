@@ -1,0 +1,173 @@
+<?php
+
+/*
+ * This file is part of huoxin/money-reward.
+ *
+ * Copyright (c) 2022 Clark Winkelmann.
+ * Copyright (c) 2026 huoxin.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
+namespace Huoxin\MoneyReward\Api\Controller;
+
+use Flarum\Api\Controller\AbstractCreateController;
+use Flarum\Api\Serializer\PostSerializer;
+use Flarum\Foundation\ValidationException;
+use Flarum\Http\RequestUtil;
+use Flarum\Locale\Translator;
+use Flarum\Post\PostRepository;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\User;
+use Huoxin\MoneyReward\Model\Reward;
+use Huoxin\MoneyReward\Service\MoneyTransferService;
+use Illuminate\Contracts\Validation\Factory;
+use Illuminate\Support\Arr;
+use Psr\Http\Message\ServerRequestInterface;
+use Tobscure\JsonApi\Document;
+
+class CreateRewardController extends AbstractCreateController
+{
+    // We return the post with moneyRewards relation so that the UI updates with the new reward
+    public $serializer = PostSerializer::class;
+
+    public $include = [
+        // We include giver because it's listed under the post and also to update the actor's balance in the UI
+        'moneyRewards.giver',
+        'moneyRewards.fullGiver',
+        // Receiver is not shown under the post, but this will update their balance in the user card
+        'moneyRewards.fullReceiver',
+    ];
+
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected PostRepository $repository,
+        protected Factory $validation,
+        protected Translator $translator,
+        protected MoneyTransferService $transfers
+    ) {
+    }
+
+    protected function data(ServerRequestInterface $request, Document $document)
+    {
+        $attributes = (array) Arr::get($request->getParsedBody(), 'data.attributes');
+
+        $actor = RequestUtil::getActor($request);
+
+        $post = $this->repository->findOrFail(Arr::get($request->getQueryParams(), 'id'), $actor);
+
+        $actor->assertCan('rewardWithMoney', $post);
+
+        $amount = floatval(Arr::get($attributes, 'amount'));
+        $comment = (string) Arr::get($attributes, 'comment');
+
+        $this->validation->make([
+            'comment' => $comment,
+        ], [
+            'comment' => 'nullable|string|max:20000',
+        ])->validate();
+
+        $this->validateAmount($amount, $actor);
+
+        $createMoney = (bool) Arr::get($attributes, 'createMoney');
+        $recipient = $post->user;
+
+        if ($createMoney) {
+            $actor->assertCan('huoxin-money-reward.createMoney');
+        } elseif ((float) $actor->money < $amount) {
+            throw new ValidationException([
+                'amount' => $this->translator->trans('huoxin-money-reward.api.error.notEnoughFunds'),
+            ]);
+        }
+
+        $transferred = $this->transfers->transferPostReward(
+            $actor,
+            $recipient,
+            $amount,
+            $createMoney,
+            [
+                'postNumber' => (int) $post->number,
+                'discussionId' => (int) $post->discussion_id,
+                'postLinkHref' => '/d/'.$post->discussion_id.'/'.$post->number,
+                'giverUsername' => (string) $actor->username,
+                'receiverUsername' => (string) ($recipient?->username ?? ''),
+            ],
+            function (?User $lockedActor, User $lockedRecipient) use ($post, $actor, $amount, $createMoney, $comment): void {
+                $reward = new Reward();
+                $reward->post()->associate($post);
+                $reward->giver()->associate($lockedActor ?? $actor);
+                $reward->receiver()->associate($lockedRecipient);
+                $reward->amount = $amount;
+                $reward->new_money = $createMoney;
+                $reward->comment = $comment;
+                $reward->save();
+            }
+        );
+
+        if (! $transferred) {
+            throw new ValidationException([
+                'amount' => $this->translator->trans('huoxin-money-reward.api.error.notEnoughFunds'),
+            ]);
+        }
+
+        return $post;
+    }
+
+    protected function validateAmount(float $amount, User $actor): void
+    {
+        $preselection = $this->settings->get('huoxin-money-reward.preselection');
+        $preselectionException = null;
+
+        if ($preselection) {
+            try {
+                $this->validation->make([
+                    'amount' => $amount,
+                ], [
+                    'amount' => 'required|numeric|in:'.$preselection,
+                ])->validate();
+
+                // No need to validate custom amounts if it matched one of the preselections
+                return;
+            } catch (\Exception $exception) {
+                $preselectionException = $exception;
+            }
+        }
+
+        if ($actor->hasPermission('huoxin-money-reward.customAmounts')) {
+            $validationRules = [
+                'required',
+                'numeric',
+                'min:'.(max(0, (int) $this->settings->get('huoxin-money-reward.min'))),
+                function ($attribute, $value, $fail) {
+                    $maxDecimals = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
+                    // https://stackoverflow.com/a/60638478
+                    $decimalsCount = (int) strpos(strrev((string) $value), '.');
+
+                    if ($decimalsCount > $maxDecimals) {
+                        $fail($this->translator->trans('huoxin-money-reward.api.error.decimals', [
+                            '{decimals}' => $maxDecimals,
+                        ]));
+                    }
+                },
+            ];
+
+            if ($max = $this->settings->get('huoxin-money-reward.max')) {
+                $validationRules[] = "max:$max";
+            }
+
+            $this->validation->make([
+                'amount' => $amount,
+            ], [
+                'amount' => $validationRules,
+            ])->validate();
+
+            return;
+        }
+
+        // Only throw preselection exception if custom amounts were not processed
+        if ($preselectionException) {
+            throw $preselectionException;
+        }
+    }
+}

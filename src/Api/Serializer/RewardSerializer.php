@@ -1,0 +1,65 @@
+<?php
+
+/*
+ * This file is part of huoxin/money-reward.
+ *
+ * Copyright (c) 2022 Clark Winkelmann.
+ * Copyright (c) 2026 huoxin.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
+namespace Huoxin\MoneyReward\Api\Serializer;
+
+use Flarum\Api\Serializer\AbstractSerializer;
+use Flarum\Api\Serializer\BasicPostSerializer;
+use Flarum\Api\Serializer\BasicUserSerializer;
+use Flarum\Api\Serializer\UserSerializer;
+use Huoxin\MoneyReward\Model\Reward;
+use Tobscure\JsonApi\Relationship;
+
+class RewardSerializer extends AbstractSerializer
+{
+    protected $type = 'money-rewards';
+
+    /**
+     * @param Reward $reward
+     * @return array
+     */
+    protected function getDefaultAttributes($reward): array
+    {
+        return [
+            'amount' => $reward->amount,
+            'new_money' => $reward->new_money,
+            'comment' => $reward->comment,
+            'createdAt' => $this->formatDate($reward->created_at),
+        ];
+    }
+
+    public function post($reward): ?Relationship
+    {
+        return $this->hasOne($reward, BasicPostSerializer::class);
+    }
+
+    public function giver($reward): ?Relationship
+    {
+        return $this->hasOne($reward, BasicUserSerializer::class);
+    }
+
+    public function receiver($reward): ?Relationship
+    {
+        return $this->hasOne($reward, BasicUserSerializer::class);
+    }
+
+    public function fullGiver($reward): ?Relationship
+    {
+        // Same relation but with complete serializer to refresh user profile
+        return $this->hasOne($reward, UserSerializer::class, 'giver');
+    }
+
+    public function fullReceiver($reward): ?Relationship
+    {
+        return $this->hasOne($reward, UserSerializer::class, 'receiver');
+    }
+}

@@ -3,6 +3,7 @@
 /*
  * This file is part of huoxin/money-reward.
  *
+ * Copyright (c) 2022 Clark Winkelmann.
  * Copyright (c) 2026 huoxin.
  *
  * For the full copyright and license information, please view the LICENSE.md
@@ -11,14 +12,67 @@
 
 namespace Huoxin\MoneyReward;
 
+use Flarum\Api\Controller\ListPostsController;
+use Flarum\Api\Controller\ShowDiscussionController;
+use Flarum\Api\Serializer\BasicPostSerializer;
+use Flarum\Api\Serializer\BasicUserSerializer;
+use Flarum\Api\Serializer\ForumSerializer;
 use Flarum\Extend;
+use Flarum\Post\Post;
+use Flarum\User\User;
+use Huoxin\MoneyReward\Access\PostPolicy;
+use Huoxin\MoneyReward\Access\UserPolicy;
+use Huoxin\MoneyReward\Api\Controller\CreateRewardController;
+use Huoxin\MoneyReward\Api\Controller\ListUserRewardController;
+use Huoxin\MoneyReward\Api\ForumAttributes;
+use Huoxin\MoneyReward\Api\PostAttributes;
+use Huoxin\MoneyReward\Api\Serializer\RewardSerializer;
+use Huoxin\MoneyReward\Api\UserAttributes;
+use Huoxin\MoneyReward\Model\Reward;
 
 return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
         ->css(__DIR__.'/less/forum.less'),
+
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')
         ->css(__DIR__.'/less/admin.less'),
+
     new Extend\Locales(__DIR__.'/locale'),
+
+    (new Extend\Routes('api'))
+        ->post('/posts/{id}/money-rewards', 'money-rewards.create', CreateRewardController::class)
+        ->get('/users/{id}/money-rewards', 'money-rewards.history', ListUserRewardController::class),
+
+    (new Extend\ApiSerializer(ForumSerializer::class))
+        ->attributes(ForumAttributes::class),
+
+    (new Extend\ApiSerializer(BasicPostSerializer::class))
+        ->attributes(PostAttributes::class)
+        ->hasMany('moneyRewards', RewardSerializer::class),
+
+    (new Extend\ApiSerializer(BasicUserSerializer::class))
+        ->attributes(UserAttributes::class),
+
+    (new Extend\Policy())
+        ->modelPolicy(Post::class, PostPolicy::class)
+        ->modelPolicy(User::class, UserPolicy::class),
+
+    (new Extend\Model(Post::class))
+        ->hasMany('moneyRewards', Reward::class, 'post_id'),
+
+    (new Extend\ApiController(ListPostsController::class))
+        ->addInclude('moneyRewards.giver'),
+
+    (new Extend\ApiController(ShowDiscussionController::class))
+        ->addInclude('posts.moneyRewards.giver'),
+
+    (new Extend\Settings())
+        ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval', false)
+        ->default('huoxin-money-reward.create_money_by_default', false)
+        ->default('huoxin-money-reward.preselection', '')
+        ->default('huoxin-money-reward.min', 0)
+        ->default('huoxin-money-reward.max', 0)
+        ->default('huoxin-money-reward.decimals', 0),
 ];
