@@ -50,8 +50,6 @@ huoxin-money-reward:
       money_received: 管理员全员发放奖励
     post:
       action: 打赏
-      disallowedOwn: 你不能打赏自己的帖子。
-      disallowedOther: 你不能打赏这个帖子，通常是因为作者匿名或账号已删除。
       section: 本楼收到的打赏
     record:
       from: 来自

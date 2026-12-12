@@ -17,7 +17,6 @@ import Post from 'flarum/common/models/Post';
 import UserPage from 'flarum/forum/components/UserPage';
 import CommentPost from 'flarum/forum/components/CommentPost';
 import PostControls from 'flarum/forum/utils/PostControls';
-import extractText from 'flarum/common/utils/extractText';
 import Reward from './models/Reward';
 import RewardHistoryPage from './components/RewardHistoryPage';
 import RewardModal from './components/RewardModal';
@@ -58,28 +57,6 @@ app.initializers.add('huoxin-money-reward', () => {
 
   extend(PostControls, 'userControls', function (items, post: Post) {
     if (!post.attribute('rewardWithMoney')) {
-      if (post.attribute('contentType') === 'comment' && app.session.user) {
-        items.add(
-          'money-reward',
-          Button.component(
-            {
-              icon: 'fas fa-gift',
-              className: 'disabled', // Setting just the class so you can still actually click the button
-              onclick: () => {
-                alert(
-                  extractText(
-                    app.translator.trans(
-                      'huoxin-money-reward.forum.post.disallowed' + (post.user() === app.session.user ? 'Own' : 'Other')
-                    )
-                  )
-                );
-              },
-            },
-            app.translator.trans('huoxin-money-reward.forum.post.action')
-          )
-        );
-      }
-
       return;
     }
 

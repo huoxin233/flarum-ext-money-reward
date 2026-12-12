@@ -50,8 +50,6 @@ huoxin-money-reward:
       money_received: Admin distributed rewards
     post:
       action: Reward
-      disallowedOwn: You cannot reward your own posts.
-      disallowedOther: You cannot reward this post. The most likely reasons are that the author is anonymous or deleted their account.
       section: Rewards
     record:
       from: from
