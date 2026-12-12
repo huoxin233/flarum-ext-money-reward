@@ -21,11 +21,13 @@ huoxin-money-reward:
       max: 自定义金额的最大值
       decimals: 自定义金额允许的小数位数
       createMoneyByDefault: 默认启用“创建金额”
+      rewardPrivatePosts: 允许打赏私密帖子（例如 FoF Byobu）
     permissions:
       seeMoneyRewardHistory: 查看其他用户的打赏历史
       rewardWithMoney: 用余额打赏其他用户
       customAmounts: 自定义打赏金额
       createMoney: 打赏时创建新金额
+      auditPrivateRewards: 在打赏历史中查看私密或已隐藏的帖子（审计）
 
   forum:
     modal:

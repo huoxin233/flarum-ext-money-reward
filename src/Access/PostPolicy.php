@@ -14,16 +14,34 @@ namespace Huoxin\MoneyReward\Access;
 
 use Flarum\Post\CommentPost;
 use Flarum\Post\Post;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Access\AbstractPolicy;
 use Flarum\User\User;
 
 class PostPolicy extends AbstractPolicy
 {
+    public function __construct(
+        protected SettingsRepositoryInterface $settings
+    ) {
+    }
+
     public function rewardWithMoney(User $actor, Post $post): bool
     {
-        return ($post instanceof CommentPost) // Only text posts
-            && $post->user_id // Cannot reward anonymous posts or by deleted users
-            && $post->user_id !== $actor->id // Cannot reward yourself
-            && $actor->can('huoxinRewardPostsWithMoney', $post->discussion);
+        if (
+            ! ($post instanceof CommentPost)
+            || ! $post->user_id
+            || $post->user_id === $actor->id
+            || $post->hidden_at !== null
+        ) {
+            return false;
+        }
+
+        $allowPrivate = (bool) $this->settings->get('huoxin-money-reward.reward_private_posts', false);
+
+        if (! $allowPrivate && ($post->is_private || $post->discussion?->is_private)) {
+            return false;
+        }
+
+        return $actor->can('huoxinRewardPostsWithMoney', $post->discussion);
     }
 }

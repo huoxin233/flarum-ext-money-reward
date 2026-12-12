@@ -35,6 +35,11 @@ app.initializers.add('huoxin-money-reward', () => {
       label: app.translator.trans('huoxin-money-reward.admin.settings.createMoneyByDefault'),
     })
     .registerSetting({
+      type: 'switch',
+      setting: 'huoxin-money-reward.reward_private_posts',
+      label: app.translator.trans('huoxin-money-reward.admin.settings.rewardPrivatePosts'),
+    })
+    .registerSetting({
       type: 'text',
       setting: 'huoxin-money-reward.preselection',
       label: app.translator.trans('huoxin-money-reward.admin.settings.preselection'),
@@ -87,6 +92,14 @@ app.initializers.add('huoxin-money-reward', () => {
         permission: 'huoxin-money-reward.createMoney',
         icon: 'fas fa-money-bill',
         label: app.translator.trans('huoxin-money-reward.admin.permissions.createMoney'),
+      },
+      'moderate'
+    )
+    .registerPermission(
+      {
+        permission: 'huoxin-money-reward.auditPrivateRewards',
+        icon: 'fas fa-user-shield',
+        label: app.translator.trans('huoxin-money-reward.admin.permissions.auditPrivateRewards'),
       },
       'moderate'
     );

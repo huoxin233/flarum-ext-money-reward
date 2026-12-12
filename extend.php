@@ -75,6 +75,7 @@ return [
     (new Extend\Settings())
         ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval', false)
         ->default('huoxin-money-reward.create_money_by_default', false)
+        ->default('huoxin-money-reward.reward_private_posts', false)
         ->default('huoxin-money-reward.preselection', '')
         ->default('huoxin-money-reward.min', 0)
         ->default('huoxin-money-reward.max', 0)
