@@ -51,13 +51,16 @@ return [
         ->get('/users/{id}/money-reward', 'money-reward.history', ListUserRewardController::class)
         ->post('/money-reward/send-to-all', 'money-reward.send-to-all', SendMoneyController::class),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiSerializer(ForumSerializer::class))
         ->attributes(ForumAttributes::class),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiSerializer(BasicPostSerializer::class))
         ->attributes(PostAttributes::class)
         ->hasMany('moneyRewards', RewardSerializer::class),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiSerializer(BasicUserSerializer::class))
         ->attributes(UserAttributes::class),
 
@@ -68,9 +71,11 @@ return [
     (new Extend\Model(Post::class))
         ->hasMany('moneyRewards', Reward::class, 'post_id'),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiController(ListPostsController::class))
         ->addInclude('moneyRewards.giver'),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiController(ShowDiscussionController::class))
         ->addInclude('posts.moneyRewards.giver'),
 
@@ -117,4 +122,6 @@ return [
                     }),
             ];
         }),
+    new Extend\ApiResource(Api\Resource\MoneyToAllRecordResource::class),
+    new Extend\ApiResource(Api\Resource\RewardResource::class),
 ];
