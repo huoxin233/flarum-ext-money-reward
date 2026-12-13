@@ -29,18 +29,18 @@ class ForumAttributes
     public function __invoke(ForumSerializer $serializer): array
     {
         $attributes = [
-            'huoxinMoneyRewardPreselection' => RewardConfig::preselection($this->settings),
+            'moneyRewardPreselection' => RewardConfig::preselection($this->settings),
         ];
 
         if ($serializer->getActor()->hasPermission('huoxin-money-reward.customAmounts')) {
-            $attributes['huoxinMoneyRewardCustomAmounts'] = true;
-            $attributes['huoxinMoneyRewardCustomAmountsMin'] = max(0, (float) $this->settings->get('huoxin-money-reward.min'));
-            $attributes['huoxinMoneyRewardCustomAmountsMax'] = ((float) $this->settings->get('huoxin-money-reward.max')) ?: null;
-            $attributes['huoxinMoneyRewardCustomAmountsDecimals'] = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
+            $attributes['moneyRewardCustomAmounts'] = true;
+            $attributes['moneyRewardCustomAmountsMin'] = max(0, (float) $this->settings->get('huoxin-money-reward.min'));
+            $attributes['moneyRewardCustomAmountsMax'] = ((float) $this->settings->get('huoxin-money-reward.max')) ?: null;
+            $attributes['moneyRewardCustomAmountsDecimals'] = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
         }
 
         if ($serializer->getActor()->hasPermission('huoxin-money-reward.createMoney')) {
-            $attributes['huoxinMoneyRewardCreateMoney'] = true;
+            $attributes['moneyRewardCreateMoney'] = true;
         }
 
         return $attributes;

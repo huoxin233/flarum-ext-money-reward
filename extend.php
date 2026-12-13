@@ -75,7 +75,7 @@ return [
         ->addInclude('posts.moneyRewards.giver'),
 
     (new Extend\Settings())
-        ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval', false)
+        ->serializeToForum('moneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval', false)
         ->default('huoxin-money-reward.create_money_by_default', false)
         ->default('huoxin-money-reward.reward_private_posts', false)
         ->default('huoxin-money-reward.preselection', '')
