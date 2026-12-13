@@ -68,7 +68,8 @@
                 "bundlewatch": false,
                 "backendTesting": true,
                 "editorConfig": true,
-                "styleci": true
+                "styleci": true,
+                "frontendTesting": true
             }
         }
     },
