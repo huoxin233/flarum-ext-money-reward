@@ -14,6 +14,7 @@ namespace Huoxin\MoneyReward\Api\Controller;
 
 use Flarum\Api\Controller\AbstractListController;
 use Flarum\Http\RequestUtil;
+use Flarum\Http\UrlGenerator;
 use Flarum\Post\PostRepository;
 use Flarum\User\UserRepository;
 use Huoxin\MoneyReward\Api\Serializer\RewardSerializer;
@@ -35,17 +36,20 @@ class ListUserRewardController extends AbstractListController
 
     public function __construct(
         protected UserRepository $repository,
-        protected PostRepository $posts
+        protected PostRepository $posts,
+        protected UrlGenerator $url
     ) {
     }
 
     protected function data(ServerRequestInterface $request, Document $document)
     {
         $actor = RequestUtil::getActor($request);
-
         $user = $this->repository->findOrFail(Arr::get($request->getQueryParams(), 'id'), $actor);
 
         $actor->assertCan('seeMoneyRewardHistory', $user);
+
+        $limit = $this->extractLimit($request);
+        $offset = $this->extractOffset($request);
 
         /** @var Collection<int, Reward> $rewards */
         $rewards = Reward::query()
@@ -54,7 +58,24 @@ class ListUserRewardController extends AbstractListController
                     ->orWhere('receiver_user_id', $user->id);
             })
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->skip($offset)
+            ->take($limit + 1)
             ->get();
+
+        $hasMoreResults = $limit > 0 && $rewards->count() > $limit;
+
+        if ($hasMoreResults) {
+            $rewards->pop();
+        }
+
+        $document->addPaginationLinks(
+            $this->url->to('api')->route('money-rewards.history', ['id' => $user->id]),
+            $request->getQueryParams(),
+            $offset,
+            $limit,
+            $hasMoreResults ? null : 0
+        );
 
         if (! $actor->hasPermission('huoxin-money-reward.auditPrivateRewards')) {
             $postIds = $rewards->pluck('post_id')->filter()->unique()->values()->all();
