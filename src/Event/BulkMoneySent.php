@@ -16,6 +16,10 @@ use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 
 class BulkMoneySent
 {
+    /**
+     * @param int[] $groupIds
+     * @param int[] $userIds
+     */
     public function __construct(
         public MoneyToAllRecord $record,
         public User $actor,
@@ -23,7 +27,11 @@ class BulkMoneySent
         public int $userCount,
         public bool $notify,
         public bool $includeSuspended,
-        public ?string $lastActivity = null
+        public ?string $lastActivity = null,
+        public string $targetType = 'all',
+        public array $groupIds = [],
+        public array $userIds = [],
+        public string $filterQuery = ''
     ) {
     }
 }

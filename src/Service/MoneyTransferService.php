@@ -153,7 +153,22 @@ class MoneyTransferService
             );
         }
 
+        $userIds = array_values(array_unique(array_filter(array_map(
+            fn (mixed $user): int => $user instanceof User ? (int) $user->id : 0,
+            $users
+        ))));
+
+        if ($userIds === []) {
+            return 0;
+        }
+
         $count = 0;
+
+        $this->connection->transaction(function () use ($userIds, $amount, &$count): void {
+            $count = User::query()
+                ->whereIn('id', $userIds)
+                ->increment('money', $amount);
+        });
 
         foreach ($users as $user) {
             if (! $user instanceof User) {
@@ -161,10 +176,7 @@ class MoneyTransferService
             }
 
             $user->setAttribute('money', (float) $user->getAttribute('money') + $amount);
-            $user->save();
-
             $this->dispatchAntoineFrMoneyUpdated($user);
-            $count++;
         }
 
         return $count;
