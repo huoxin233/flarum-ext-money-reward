@@ -15,10 +15,6 @@
     "suggest": {
         "huoxin/money-with-history": "Provides atomic BalanceManager transfers and full transaction history"
     },
-    "conflict": {
-        "clarkwinkelmann/flarum-ext-money-rewards": "*",
-        "clarkwinkelmann/flarum-ext-money-to-all": "*"
-    },
     "authors": [
         {
             "name": "huoxin",

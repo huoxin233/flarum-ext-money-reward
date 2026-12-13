@@ -8,10 +8,8 @@ Works with both [antoinefr/flarum-ext-money](https://github.com/AntoineFr/flarum
 
 ## Features
 
-- **Post Rewards**: Allow users (or moderators creating new money) to tip posts with optional public comments, preselected or custom amounts, and a reward history tab on user profiles.
+- **Post Rewards**: Allow users (or moderators creating new money) to tip posts with optional public comments, preselected or custom amounts, configurable private-post controls, and a permission-scoped reward history tab on user profiles.
 - **Money to All**: Allow administrators to distribute money to all (or filtered by activity/suspension) users at once with optional web notifications.
-
-> **Warning**: If you reward a post in a private discussion, anyone with access to the reward history will be able to access the post content and discussion title.
 
 ## Installation
 
@@ -25,9 +23,10 @@ composer require huoxin/money-reward:"*"
 
 If upgrading from `clarkwinkelmann/flarum-ext-money-rewards` or `clarkwinkelmann/flarum-ext-money-to-all`:
 
-1. Disable and remove the old extensions via Composer (don't delete the database records).
+1. Disable the old extensions in the Admin panel (do not purge/delete their database records).
 2. Install `huoxin/money-reward` and run `php flarum migrate`.
 3. Existing records from `money_rewards` / `money_to_all`, settings (`money-rewards.*`), and permissions are automatically migrated to `huoxin_money_rewards`, `huoxin_money_to_all`, and `huoxin-money-reward.*` (original tables are preserved untouched for safety).
+4. Once you verify `Money Reward` works, remove the old packages via Composer.
 
 ## Updating
 
