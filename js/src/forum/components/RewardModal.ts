@@ -102,7 +102,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
             m('input.FormControl', {
               type: 'number',
               value: this.customAmountValue,
-              onchange: (event: Event) => {
+              oninput: (event: Event) => {
                 this.customAmountValue = (event.target as HTMLInputElement).value;
               },
               min: app.forum.attribute('huoxinMoneyRewardCustomAmountsMin'),
@@ -114,7 +114,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
       m('.Form-group', [
         app.translator.trans('huoxin-money-reward.forum.modal.balance', {
           amount: FormattedMoney.component({
-            money: app.session.user!.attribute<number>('money'),
+            money: app.session.user!.attribute<number>('money') ?? 0,
           }),
         }),
       ]),
@@ -135,7 +135,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
         m('label', app.translator.trans('huoxin-money-reward.forum.modal.label.comment')),
         m('textarea.FormControl', {
           value: this.comment,
-          onchange: (event: Event) => {
+          oninput: (event: Event) => {
             this.comment = (event.target as HTMLTextAreaElement).value;
           },
         }),
@@ -147,6 +147,9 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
             type: 'submit',
             className: 'Button Button--primary',
             loading: this.loading,
+            disabled:
+              (this.customAmount && parseFloat(this.customAmountValue || '0') <= 0) ||
+              (!this.customAmount && preselection.length === 0),
           },
           app.translator.trans('huoxin-money-reward.forum.modal.submit')
         )

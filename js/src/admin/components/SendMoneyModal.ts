@@ -49,7 +49,7 @@ export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
         m('input.FormControl', {
           type: 'number',
           value: this.amount,
-          onchange: (event: Event) => {
+          oninput: (event: Event) => {
             this.amount = (event.target as HTMLInputElement).value;
           },
           min: 0,
@@ -74,7 +74,7 @@ export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
         m('textarea.FormControl', {
           disabled: !this.notify || this.loading,
           value: this.notify ? this.message : '',
-          onchange: (event: Event) => {
+          oninput: (event: Event) => {
             this.message = (event.target as HTMLTextAreaElement).value;
           },
           placeholder: this.notify ? '' : extractText(app.translator.trans('huoxin-money-reward.lib.modal.messagePlaceholder')),
