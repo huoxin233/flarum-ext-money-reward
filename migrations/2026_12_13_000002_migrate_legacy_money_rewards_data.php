@@ -98,10 +98,24 @@ return [
             if ($schema->hasTable('group_permission')) {
                 $permissionsMap = [
                     'money-rewards.seeMoneyRewardHistory' => 'huoxin-money-reward.seeMoneyRewardHistory',
-                    'discussion.rewardPostsWithMoney' => 'discussion.huoxinRewardPostsWithMoney',
+                    'discussion.rewardPostsWithMoney' => 'discussion.huoxin-money-reward.rewardPostsWithMoney',
                     'money-rewards.customAmounts' => 'huoxin-money-reward.customAmounts',
                     'money-rewards.createMoney' => 'huoxin-money-reward.createMoney',
                 ];
+
+                $copyPermission = function (int|string $groupId, string $newPermission) use ($db): void {
+                    $exists = $db->table('group_permission')
+                        ->where('group_id', $groupId)
+                        ->where('permission', $newPermission)
+                        ->exists();
+
+                    if (! $exists) {
+                        $db->table('group_permission')->insert([
+                            'group_id' => $groupId,
+                            'permission' => $newPermission,
+                        ]);
+                    }
+                };
 
                 foreach ($permissionsMap as $oldPermission => $newPermission) {
                     $legacyRows = $db->table('group_permission')
@@ -109,17 +123,17 @@ return [
                         ->get();
 
                     foreach ($legacyRows as $row) {
-                        $exists = $db->table('group_permission')
-                            ->where('group_id', $row->group_id)
-                            ->where('permission', $newPermission)
-                            ->exists();
+                        $copyPermission($row->group_id, $newPermission);
+                    }
+                }
 
-                        if (! $exists) {
-                            $db->table('group_permission')->insert([
-                                'group_id' => $row->group_id,
-                                'permission' => $newPermission,
-                            ]);
-                        }
+                $tagLegacyRows = $db->table('group_permission')
+                    ->where('permission', 'like', 'tag%.discussion.rewardPostsWithMoney')
+                    ->get();
+
+                foreach ($tagLegacyRows as $row) {
+                    if (preg_match('/^(tag\d+\.)discussion\.rewardPostsWithMoney$/', (string) $row->permission, $matches)) {
+                        $copyPermission($row->group_id, $matches[1].'discussion.huoxin-money-reward.rewardPostsWithMoney');
                     }
                 }
             }

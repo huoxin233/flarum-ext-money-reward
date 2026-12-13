@@ -73,7 +73,7 @@ app.initializers.add('huoxin-money-reward', () => {
     )
     .registerPermission(
       {
-        permission: 'discussion.huoxinRewardPostsWithMoney',
+        permission: 'discussion.huoxin-money-reward.rewardPostsWithMoney',
         icon: 'fas fa-money-bill',
         label: app.translator.trans('huoxin-money-reward.admin.permissions.rewardWithMoney'),
       },

@@ -50,6 +50,6 @@ class PostPolicy extends AbstractPolicy
             return false;
         }
 
-        return $actor->can('huoxinRewardPostsWithMoney', $post->discussion);
+        return $actor->can('huoxin-money-reward.rewardPostsWithMoney', $post->discussion);
     }
 }
