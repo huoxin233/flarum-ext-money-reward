@@ -121,62 +121,48 @@ class CreateRewardController extends AbstractCreateController
     protected function validateAmount(float $amount, User $actor): void
     {
         $preselection = RewardConfig::preselection($this->settings);
-        $preselectionException = null;
 
-        if ($preselection !== []) {
-            if (in_array($amount, array_map('floatval', $preselection), true)) {
-                // No need to validate custom amounts if it matched one of the preselections
-                return;
-            }
-
-            try {
-                $this->validation->make([
-                    'amount' => $amount,
-                ], [
-                    'amount' => 'required|numeric|in:'.implode(',', $preselection),
-                ])->validate();
-
-                return;
-            } catch (\Exception $exception) {
-                $preselectionException = $exception;
-            }
+        if ($preselection !== [] && in_array($amount, array_map('floatval', $preselection), true)) {
+            // No need to validate custom amounts if it matched one of the preselections
+            return;
         }
 
-        if ($actor->hasPermission('huoxin-money-reward.customAmounts')) {
-            $validationRules = [
-                'required',
-                'numeric',
-                'gt:0',
-                'min:'.(max(0, (float) $this->settings->get('huoxin-money-reward.min'))),
-                function ($attribute, $value, $fail) {
-                    $maxDecimals = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
-                    // https://stackoverflow.com/a/60638478
-                    $decimalsCount = (int) strpos(strrev((string) $value), '.');
-
-                    if ($decimalsCount > $maxDecimals) {
-                        $fail($this->translator->trans('huoxin-money-reward.api.error.decimals', [
-                            '{decimals}' => $maxDecimals,
-                        ]));
-                    }
-                },
-            ];
-
-            if ($max = $this->settings->get('huoxin-money-reward.max')) {
-                $validationRules[] = "max:$max";
-            }
-
+        if (! $actor->hasPermission('huoxin-money-reward.customAmounts')) {
             $this->validation->make([
                 'amount' => $amount,
             ], [
-                'amount' => $validationRules,
+                'amount' => 'required|numeric|in:'.implode(',', $preselection),
             ])->validate();
 
             return;
         }
 
-        // Only throw preselection exception if custom amounts were not processed
-        if ($preselectionException) {
-            throw $preselectionException;
+        $validationRules = [
+            'required',
+            'numeric',
+            'gt:0',
+            'min:'.(max(0, (float) $this->settings->get('huoxin-money-reward.min'))),
+            function ($attribute, $value, $fail) {
+                $maxDecimals = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
+                // https://stackoverflow.com/a/60638478
+                $decimalsCount = (int) strpos(strrev((string) $value), '.');
+
+                if ($decimalsCount > $maxDecimals) {
+                    $fail($this->translator->trans('huoxin-money-reward.api.error.decimals', [
+                        '{decimals}' => $maxDecimals,
+                    ]));
+                }
+            },
+        ];
+
+        if ($max = $this->settings->get('huoxin-money-reward.max')) {
+            $validationRules[] = "max:$max";
         }
+
+        $this->validation->make([
+            'amount' => $amount,
+        ], [
+            'amount' => $validationRules,
+        ])->validate();
     }
 }
