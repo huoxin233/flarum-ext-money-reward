@@ -23,7 +23,7 @@ return [
         $schema->create('huoxin_money_to_all', function (Blueprint $table) {
             $table->increments('id');
             $table->unsignedInteger('user_id')->nullable();
-            $table->float('amount');
+            $table->double('amount');
             $table->timestamps();
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');

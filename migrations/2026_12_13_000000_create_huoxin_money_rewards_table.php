@@ -24,10 +24,14 @@ return [
             $table->unsignedInteger('post_id')->nullable();
             $table->unsignedInteger('giver_user_id')->nullable();
             $table->unsignedInteger('receiver_user_id')->nullable();
-            $table->float('amount');
+            $table->double('amount');
             $table->boolean('new_money')->default(false);
-            $table->text('comment');
+            $table->text('comment')->nullable();
             $table->timestamps();
+
+            $table->index(['giver_user_id', 'created_at']);
+            $table->index(['receiver_user_id', 'created_at']);
+            $table->index(['post_id', 'created_at']);
 
             $table->foreign('post_id')->references('id')->on('posts')->onDelete('set null');
             $table->foreign('giver_user_id')->references('id')->on('users')->onDelete('set null');

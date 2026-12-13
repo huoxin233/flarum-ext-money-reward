@@ -60,7 +60,8 @@ class CreateRewardController extends AbstractCreateController
         $actor->assertCan('rewardWithMoney', $post);
 
         $amount = floatval(Arr::get($attributes, 'amount'));
-        $comment = (string) Arr::get($attributes, 'comment');
+        $rawComment = Arr::get($attributes, 'comment');
+        $comment = is_string($rawComment) && $rawComment !== '' ? $rawComment : null;
 
         $this->validation->make([
             'comment' => $comment,
