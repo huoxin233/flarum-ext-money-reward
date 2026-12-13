@@ -11,5 +11,5 @@ export default class RewardHistoryPage extends UserPage {
     oninit(vnode: Mithril.Vnode<ComponentAttrs, this>): void;
     show(user: User): void;
     loadRewards(offset?: number): void;
-    content(): any;
+    content(): JSX.Element;
 }

@@ -3,6 +3,6 @@ interface MoneyFormatAttrs extends ComponentAttrs {
     money: number | string;
 }
 export default class FormattedMoney extends Component<MoneyFormatAttrs> {
-    view(): any;
+    view(): JSX.Element;
 }
 export {};

@@ -4,6 +4,6 @@ interface PostRewardsAttrs extends ComponentAttrs {
     post: Post;
 }
 export default class PostRewards extends Component<PostRewardsAttrs> {
-    view(): any;
+    view(): JSX.Element | null;
 }
 export {};

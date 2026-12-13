@@ -5,6 +5,6 @@ interface RewardRecordAttrs extends ComponentAttrs {
     showReceiver?: boolean;
 }
 export default class RewardRecord extends Component<RewardRecordAttrs> {
-    view(): any;
+    view(): JSX.Element;
 }
 export {};

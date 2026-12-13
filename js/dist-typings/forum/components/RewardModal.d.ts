@@ -1,10 +1,11 @@
 import type Mithril from 'mithril';
-import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
+import { IFormModalAttrs } from 'flarum/common/components/FormModal';
+import FormModal from 'flarum/common/components/FormModal';
 import Post from 'flarum/common/models/Post';
-interface RewardModalAttrs extends IInternalModalAttrs {
+interface RewardModalAttrs extends IFormModalAttrs {
     post: Post;
 }
-export default class RewardModal extends Modal<RewardModalAttrs> {
+export default class RewardModal extends FormModal<RewardModalAttrs> {
     preselectAmount: number;
     customAmount: boolean;
     customAmountValue: string;
@@ -13,8 +14,8 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
     loading: boolean;
     oninit(vnode: Mithril.Vnode<RewardModalAttrs, this>): void;
     className(): string;
-    title(): import("@askvortsov/rich-icu-message-formatter").NestedStringArray;
-    content(): any;
+    title(): string | any[];
+    content(): JSX.Element;
     onsubmit(event: Event): void;
 }
 export {};
