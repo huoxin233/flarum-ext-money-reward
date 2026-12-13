@@ -14,8 +14,8 @@ import User from 'flarum/common/models/User';
 
 export default class Reward extends Model {
   amount = Model.attribute<number>('amount');
-  newMoney = Model.attribute<boolean>('new_money');
-  comment = Model.attribute<string>('comment');
+  newMoney = Model.attribute<boolean>('newMoney');
+  comment = Model.attribute<string | null>('comment');
   postRedacted = Model.attribute<boolean>('postRedacted');
   createdAt = Model.attribute('createdAt', Model.transformDate);
   post = Model.hasOne<Post>('post');

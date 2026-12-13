@@ -33,8 +33,8 @@ class RewardSerializer extends AbstractSerializer
 
         return [
             'amount' => $reward->amount,
-            'new_money' => $reward->new_money,
-            'comment' => $redacted ? '' : $reward->comment,
+            'newMoney' => (bool) $reward->new_money,
+            'comment' => $redacted ? null : $reward->comment,
             'postRedacted' => $redacted,
             'createdAt' => $this->formatDate($reward->created_at),
         ];

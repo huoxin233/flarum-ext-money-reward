@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $receiver_user_id
  * @property float $amount
  * @property bool $new_money
- * @property string $comment
+ * @property string|null $comment
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -35,9 +35,11 @@ class Reward extends AbstractModel
 
     public $timestamps = true;
 
-    protected $dates = [
-        'created_at',
-        'updated_at',
+    protected $casts = [
+        'amount' => 'float',
+        'new_money' => 'boolean',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     public function post(): BelongsTo
