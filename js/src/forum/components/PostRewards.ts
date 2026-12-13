@@ -11,7 +11,6 @@
 import app from 'flarum/forum/app';
 import Component, { ComponentAttrs } from 'flarum/common/Component';
 import Post from 'flarum/common/models/Post';
-import Reward from '../models/Reward';
 import RewardRecord from './RewardRecord';
 
 interface PostRewardsAttrs extends ComponentAttrs {
@@ -20,8 +19,7 @@ interface PostRewardsAttrs extends ComponentAttrs {
 
 export default class PostRewards extends Component<PostRewardsAttrs> {
   view() {
-    // @ts-ignore Post model extended at runtime via Model.hasMany('moneyRewards')
-    const rewards: Reward[] | false = this.attrs.post.moneyRewards();
+    const rewards = this.attrs.post.moneyRewards();
 
     if (!Array.isArray(rewards) || rewards.length === 0) {
       return null;

@@ -8,35 +8,24 @@
  * file that was distributed with this source code.
  */
 
-import { extend } from 'flarum/common/extend';
+import { extend as extendMethod } from 'flarum/common/extend';
 import app from 'flarum/forum/app';
 import Button from 'flarum/common/components/Button';
 import LinkButton from 'flarum/common/components/LinkButton';
-import Model from 'flarum/common/Model';
 import Post from 'flarum/common/models/Post';
 import UserPage from 'flarum/forum/components/UserPage';
 import CommentPost from 'flarum/forum/components/CommentPost';
 import PostControls from 'flarum/forum/utils/PostControls';
-import Reward from './models/Reward';
-import RewardHistoryPage from './components/RewardHistoryPage';
 import RewardModal from './components/RewardModal';
 import PostRewards from './components/PostRewards';
 import MoneyReceivedNotification from './components/MoneyReceivedNotification';
 
-app.initializers.add('huoxin-money-reward', () => {
-  app.routes.userMoneyRewardHistory = {
-    path: '/u/:username/rewards',
-    component: RewardHistoryPage,
-  };
+export { default as extend } from './extend';
 
-  app.store.models['money-rewards'] = Reward;
-  app.store.models.moneyToAll = Model;
+app.initializers.add('huoxin-money-reward', () => {
   app.notificationComponents.moneyToAll = MoneyReceivedNotification;
 
-  // @ts-ignore Extending Post prototype at runtime
-  Post.prototype.moneyRewards = Model.hasMany('moneyRewards');
-
-  extend(UserPage.prototype, 'navItems', function (items) {
+  extendMethod(UserPage.prototype, 'navItems', function (items) {
     if (!this.user || !this.user.attribute('canSeeMoneyRewardHistory')) {
       return;
     }
@@ -55,7 +44,7 @@ app.initializers.add('huoxin-money-reward', () => {
     );
   });
 
-  extend(PostControls, 'userControls', function (items, post: Post) {
+  extendMethod(PostControls, 'userControls', function (items, post: Post) {
     if (!post.attribute('rewardWithMoney')) {
       return;
     }
@@ -76,7 +65,7 @@ app.initializers.add('huoxin-money-reward', () => {
     );
   });
 
-  extend(CommentPost.prototype, 'content', function (content) {
+  extendMethod(CommentPost.prototype, 'content', function (content) {
     content.push(
       PostRewards.component({
         post: this.attrs.post,
