@@ -22,6 +22,7 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Huoxin\MoneyReward\Model\Reward;
 use Huoxin\MoneyReward\Service\MoneyTransferService;
+use Huoxin\MoneyReward\Support\RewardConfig;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
@@ -64,8 +65,10 @@ class CreateRewardController extends AbstractCreateController
         $comment = is_string($rawComment) && $rawComment !== '' ? $rawComment : null;
 
         $this->validation->make([
+            'amount' => $amount,
             'comment' => $comment,
         ], [
+            'amount' => 'required|numeric|gt:0',
             'comment' => 'nullable|string|max:20000',
         ])->validate();
 
@@ -117,18 +120,22 @@ class CreateRewardController extends AbstractCreateController
 
     protected function validateAmount(float $amount, User $actor): void
     {
-        $preselection = $this->settings->get('huoxin-money-reward.preselection');
+        $preselection = RewardConfig::preselection($this->settings);
         $preselectionException = null;
 
-        if ($preselection) {
+        if ($preselection !== []) {
+            if (in_array($amount, array_map('floatval', $preselection), true)) {
+                // No need to validate custom amounts if it matched one of the preselections
+                return;
+            }
+
             try {
                 $this->validation->make([
                     'amount' => $amount,
                 ], [
-                    'amount' => 'required|numeric|in:'.$preselection,
+                    'amount' => 'required|numeric|in:'.implode(',', $preselection),
                 ])->validate();
 
-                // No need to validate custom amounts if it matched one of the preselections
                 return;
             } catch (\Exception $exception) {
                 $preselectionException = $exception;
@@ -139,7 +146,8 @@ class CreateRewardController extends AbstractCreateController
             $validationRules = [
                 'required',
                 'numeric',
-                'min:'.(max(0, (int) $this->settings->get('huoxin-money-reward.min'))),
+                'gt:0',
+                'min:'.(max(0, (float) $this->settings->get('huoxin-money-reward.min'))),
                 function ($attribute, $value, $fail) {
                     $maxDecimals = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
                     // https://stackoverflow.com/a/60638478

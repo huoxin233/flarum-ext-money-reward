@@ -17,6 +17,7 @@ use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Access\AbstractPolicy;
 use Flarum\User\User;
+use Huoxin\MoneyReward\Support\RewardConfig;
 
 class PostPolicy extends AbstractPolicy
 {
@@ -39,6 +40,13 @@ class PostPolicy extends AbstractPolicy
         $allowPrivate = (bool) $this->settings->get('huoxin-money-reward.reward_private_posts', false);
 
         if (! $allowPrivate && ($post->is_private || $post->discussion?->is_private)) {
+            return false;
+        }
+
+        if (
+            RewardConfig::preselection($this->settings) === []
+            && ! $actor->hasPermission('huoxin-money-reward.customAmounts')
+        ) {
             return false;
         }
 

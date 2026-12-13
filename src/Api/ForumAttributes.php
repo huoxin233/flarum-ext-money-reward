@@ -14,6 +14,7 @@ namespace Huoxin\MoneyReward\Api;
 
 use Flarum\Api\Serializer\ForumSerializer;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Huoxin\MoneyReward\Support\RewardConfig;
 
 class ForumAttributes
 {
@@ -24,16 +25,14 @@ class ForumAttributes
 
     public function __invoke(ForumSerializer $serializer): array
     {
-        $preselection = $this->settings->get('huoxin-money-reward.preselection');
-
         $attributes = [
-            'huoxinMoneyRewardPreselection' => $preselection ? explode(',', $preselection) : [],
+            'huoxinMoneyRewardPreselection' => RewardConfig::preselection($this->settings),
         ];
 
         if ($serializer->getActor()->hasPermission('huoxin-money-reward.customAmounts')) {
             $attributes['huoxinMoneyRewardCustomAmounts'] = true;
-            $attributes['huoxinMoneyRewardCustomAmountsMin'] = max(0, (int) $this->settings->get('huoxin-money-reward.min'));
-            $attributes['huoxinMoneyRewardCustomAmountsMax'] = ((int) $this->settings->get('huoxin-money-reward.max')) ?: null;
+            $attributes['huoxinMoneyRewardCustomAmountsMin'] = max(0, (float) $this->settings->get('huoxin-money-reward.min'));
+            $attributes['huoxinMoneyRewardCustomAmountsMax'] = ((float) $this->settings->get('huoxin-money-reward.max')) ?: null;
             $attributes['huoxinMoneyRewardCustomAmountsDecimals'] = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
         }
 

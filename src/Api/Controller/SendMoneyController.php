@@ -65,13 +65,14 @@ class SendMoneyController implements RequestHandlerInterface
         $amount = (float) Arr::get($request->getParsedBody(), 'amount');
         $notify = (bool) Arr::get($request->getParsedBody(), 'notify');
         $message = (string) Arr::get($request->getParsedBody(), 'message') ?: null;
+        $dryRun = (bool) Arr::get($request->getParsedBody(), 'dryRun');
 
         $this->validation->make(compact('amount', 'message'), [
-            'amount' => 'required|numeric|min:0',
+            'amount' => $dryRun ? 'nullable|numeric|min:0' : 'required|numeric|gt:0',
             'message' => 'nullable|string|max:20000',
         ])->validate();
 
-        if (! Arr::get($request->getParsedBody(), 'dryRun')) {
+        if (! $dryRun) {
             $record = new MoneyToAllRecord();
             $record->amount = $amount;
             $record->user()->associate($actor);
