@@ -47,8 +47,8 @@ huoxin-money-reward:
       empty: 暂无打赏记录。
       loadMore: 加载更多
     money-history:
-      sent: "打赏了 {receiverUsername} 的<postLink>帖子 #{postNumber}</postLink>"
-      received: "收到了 {giverUsername} 对<postLink>帖子 #{postNumber}</postLink>的打赏"
+      sent: "打赏了 {receiverUsername} 在<postLink>主题 #{discussionId} 的帖子 #{postNumber}</postLink>"
+      received: "收到了 {giverUsername} 对<postLink>主题 #{discussionId} 帖子 #{postNumber}</postLink>的打赏"
       money_received: 管理员向全体用户发放奖励
     post:
       action: 打赏

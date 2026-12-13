@@ -47,8 +47,8 @@ huoxin-money-reward:
       empty: No rewards found.
       loadMore: Load More
     money-history:
-      sent: "Rewarded {receiverUsername} on <postLink>post #{postNumber}</postLink>"
-      received: "Received a reward from {giverUsername} on <postLink>post #{postNumber}</postLink>"
+      sent: "Rewarded {receiverUsername} on <postLink>discussion #{discussionId} post #{postNumber}</postLink>"
+      received: "Received a reward from {giverUsername} on <postLink>discussion #{discussionId} post #{postNumber}</postLink>"
       money_received: Admin distributed rewards
     post:
       action: Reward
