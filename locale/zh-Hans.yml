@@ -32,7 +32,7 @@ huoxin-money-reward:
   forum:
     modal:
       title: 打赏
-      target: "打赏「{username}」的 #{number} 帖"
+      target: "打赏「{username}」的帖子 #{number}"
       optionCustom: 自定义
       balance: "余额：{amount}"
       label:
@@ -42,22 +42,22 @@ huoxin-money-reward:
       submit: 提交
       success: 已打赏作者！
     profile:
-      nav: 打赏
-      title: 打赏
+      nav: 打赏记录
+      title: 打赏记录
       empty: 暂无打赏记录。
       loadMore: 加载更多
     money-history:
-      sent: "打赏了 {receiverUsername} 的<postLink>#{postNumber} 帖</postLink>"
-      received: "收到了 {giverUsername} 对<postLink>#{postNumber} 帖</postLink>的打赏"
+      sent: "打赏了 {receiverUsername} 的<postLink>帖子 #{postNumber}</postLink>"
+      received: "收到了 {giverUsername} 对<postLink>帖子 #{postNumber}</postLink>的打赏"
       money_received: 管理员向全体用户发放奖励
     post:
       action: 打赏
-      section: 打赏
+      section: 打赏记录
     record:
       from: 来自
       to: 给
-      post: "给「{title}」主题的 <a>#{number} 帖</a>"
-      privatePost: 来自私密或已隐藏的帖子
+      post: "在主题「{title}」的 <a>帖子 #{number}</a>"
+      privatePost: 于私密或已隐藏的帖子
       comment: "留言："
     notification:
       moneyReceived: 收到奖励 {amount}
