@@ -163,7 +163,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
       app
         .request<ApiPayloadSingle>({
           method: 'POST',
-          url: app.forum.attribute('apiUrl') + '/posts/' + this.attrs.post.id() + '/money-rewards',
+          url: app.forum.attribute('apiUrl') + '/posts/' + this.attrs.post.id() + '/money-reward',
           errorHandler: this.onerror.bind(this),
           body: {
             data: {

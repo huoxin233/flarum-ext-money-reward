@@ -144,7 +144,7 @@ export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
   request(dryRun: boolean = false): Promise<SendMoneyResponse> {
     return app.request<SendMoneyResponse>({
       method: 'POST',
-      url: app.forum.attribute('apiUrl') + '/money-to-all',
+      url: app.forum.attribute('apiUrl') + '/money-reward/send-to-all',
       errorHandler: this.onerror.bind(this),
       body: {
         suspended: this.suspended,

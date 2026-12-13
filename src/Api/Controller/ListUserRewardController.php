@@ -70,7 +70,7 @@ class ListUserRewardController extends AbstractListController
         }
 
         $document->addPaginationLinks(
-            $this->url->to('api')->route('money-rewards.history', ['id' => $user->id]),
+            $this->url->to('api')->route('money-reward.history', ['id' => $user->id]),
             $request->getQueryParams(),
             $offset,
             $limit,

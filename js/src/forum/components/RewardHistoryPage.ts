@@ -51,7 +51,7 @@ export default class RewardHistoryPage extends UserPage {
     app
       .request<ApiPayloadPlural>({
         method: 'GET',
-        url: app.forum.attribute('apiUrl') + '/users/' + this.user!.id() + '/money-rewards',
+        url: app.forum.attribute('apiUrl') + '/users/' + this.user!.id() + '/money-reward',
         params: {
           page: { offset },
         },

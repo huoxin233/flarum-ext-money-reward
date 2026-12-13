@@ -14,11 +14,11 @@ import MoneyToAllRecord from './models/MoneyToAllRecord';
 import RewardHistoryPage from './components/RewardHistoryPage';
 
 const extenders = [
-  new Extend.Store().add('money-rewards', Reward).add('moneyToAll', MoneyToAllRecord),
+  new Extend.Store().add('money-reward', Reward).add('moneyToAll', MoneyToAllRecord),
 
   new Extend.Model(Post).hasMany<Reward>('moneyRewards'),
 
-  new Extend.Routes().add('userMoneyRewardHistory', '/u/:username/rewards', RewardHistoryPage),
+  new Extend.Routes().add('userMoneyRewardHistory', '/u/:username/money-reward', RewardHistoryPage),
 ];
 
 export default extenders;

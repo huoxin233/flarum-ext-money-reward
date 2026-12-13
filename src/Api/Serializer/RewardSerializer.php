@@ -21,7 +21,7 @@ use Tobscure\JsonApi\Relationship;
 
 class RewardSerializer extends AbstractSerializer
 {
-    protected $type = 'money-rewards';
+    protected $type = 'money-reward';
 
     /**
      * @param Reward $reward

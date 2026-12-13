@@ -45,9 +45,9 @@ return [
     new Extend\Locales(__DIR__.'/locale'),
 
     (new Extend\Routes('api'))
-        ->post('/posts/{id}/money-rewards', 'money-rewards.create', CreateRewardController::class)
-        ->get('/users/{id}/money-rewards', 'money-rewards.history', ListUserRewardController::class)
-        ->post('/money-to-all', 'money-to-all', SendMoneyController::class),
+        ->post('/posts/{id}/money-reward', 'money-reward.create', CreateRewardController::class)
+        ->get('/users/{id}/money-reward', 'money-reward.history', ListUserRewardController::class)
+        ->post('/money-reward/send-to-all', 'money-reward.send-to-all', SendMoneyController::class),
 
     (new Extend\ApiSerializer(ForumSerializer::class))
         ->attributes(ForumAttributes::class),
