@@ -43,6 +43,15 @@ class SendMoneyController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         $actor->assertAdmin();
 
+        $dryRun = (bool) Arr::get($request->getParsedBody(), 'dryRun');
+        $lastActivity = (string) Arr::get($request->getParsedBody(), 'lastActivity');
+
+        $this->validation->make([
+            'lastActivity' => $lastActivity ?: null,
+        ], [
+            'lastActivity' => 'nullable|date',
+        ])->validate();
+
         $query = User::query();
 
         if (! Arr::get($request->getParsedBody(), 'suspended') && $this->extensions->isEnabled('flarum-suspend')) {
@@ -52,47 +61,46 @@ class SendMoneyController implements RequestHandlerInterface
             });
         }
 
-        $lastActivity = (string) Arr::get($request->getParsedBody(), 'lastActivity');
-
         if ($lastActivity) {
-            $lastActivityDate = Carbon::parse($lastActivity);
-
-            $query->where('last_seen_at', '>=', $lastActivityDate);
+            $query->where('last_seen_at', '>=', Carbon::parse($lastActivity));
         }
 
         $count = $query->count();
 
+        if ($dryRun) {
+            return new JsonResponse([
+                'userMatchCount' => $count,
+            ]);
+        }
+
         $amount = (float) Arr::get($request->getParsedBody(), 'amount');
         $notify = (bool) Arr::get($request->getParsedBody(), 'notify');
         $message = (string) Arr::get($request->getParsedBody(), 'message') ?: null;
-        $dryRun = (bool) Arr::get($request->getParsedBody(), 'dryRun');
 
         $this->validation->make(compact('amount', 'message'), [
-            'amount' => $dryRun ? 'nullable|numeric|min:0' : 'required|numeric|gt:0',
+            'amount' => 'required|numeric|gt:0',
             'message' => 'nullable|string|max:20000',
         ])->validate();
 
-        if (! $dryRun) {
-            $record = new MoneyToAllRecord();
-            $record->amount = $amount;
-            $record->user()->associate($actor);
-            $record->save();
+        $record = new MoneyToAllRecord();
+        $record->amount = $amount;
+        $record->user()->associate($actor);
+        $record->save();
 
-            $recipients = [];
+        $recipients = [];
 
-            $query->orderBy('id')->chunkById(200, function ($users) use ($actor, $amount, $notify, &$recipients): void {
-                $this->transfers->grantBulkMoney($users->all(), $amount, $actor);
-
-                if ($notify) {
-                    foreach ($users as $user) {
-                        $recipients[] = $user;
-                    }
-                }
-            });
+        $query->orderBy('id')->chunkById(200, function ($users) use ($actor, $amount, $notify, &$recipients): void {
+            $this->transfers->grantBulkMoney($users->all(), $amount, $actor);
 
             if ($notify) {
-                $this->notifications->sync(new MoneyReceivedBlueprint($record, $amount, $message), $recipients);
+                foreach ($users as $user) {
+                    $recipients[] = $user;
+                }
             }
+        });
+
+        if ($notify) {
+            $this->notifications->sync(new MoneyReceivedBlueprint($record, $amount, $message), $recipients);
         }
 
         return new JsonResponse([
