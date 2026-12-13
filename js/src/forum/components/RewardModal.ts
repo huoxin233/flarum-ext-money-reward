@@ -32,10 +32,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
   oninit(vnode: Mithril.Vnode<RewardModalAttrs, this>) {
     super.oninit(vnode);
 
-    this.createMoney = !!(
-      app.forum.attribute('huoxinMoneyRewardCreateMoney') &&
-      app.forum.attribute('huoxinMoneyRewardCreateMoneyByDefault')
-    );
+    this.createMoney = !!(app.forum.attribute('huoxinMoneyRewardCreateMoney') && app.forum.attribute('huoxinMoneyRewardCreateMoneyByDefault'));
 
     if ((app.forum.attribute<string[]>('huoxinMoneyRewardPreselection') || []).length === 0) {
       this.customAmount = true;
@@ -147,9 +144,7 @@ export default class RewardModal extends Modal<RewardModalAttrs> {
             type: 'submit',
             className: 'Button Button--primary',
             loading: this.loading,
-            disabled:
-              (this.customAmount && parseFloat(this.customAmountValue || '0') <= 0) ||
-              (!this.customAmount && preselection.length === 0),
+            disabled: (this.customAmount && parseFloat(this.customAmountValue || '0') <= 0) || (!this.customAmount && preselection.length === 0),
           },
           app.translator.trans('huoxin-money-reward.forum.modal.submit')
         )

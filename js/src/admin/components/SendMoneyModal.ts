@@ -110,10 +110,7 @@ export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
         m(
           'p',
           app.translator.trans('huoxin-money-reward.lib.modal.preview', {
-            count:
-              this.previewCount === null
-                ? LoadingIndicator.component({ display: 'inline', size: 'small' })
-                : this.previewCount,
+            count: this.previewCount === null ? LoadingIndicator.component({ display: 'inline', size: 'small' }) : this.previewCount,
           })
         ),
       ]),

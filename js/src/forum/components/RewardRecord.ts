@@ -86,11 +86,8 @@ export default class RewardRecord extends Component<RewardRecordAttrs> {
             }),
           ])
         : showReceiver && reward.postRedacted()
-          ? m('span.MoneyRewardRecordPost.MoneyRewardRecordPost--private', [
-              ' ',
-              app.translator.trans('huoxin-money-reward.forum.record.privatePost'),
-            ])
-          : null,
+        ? m('span.MoneyRewardRecordPost.MoneyRewardRecordPost--private', [' ', app.translator.trans('huoxin-money-reward.forum.record.privatePost')])
+        : null,
       comment
         ? m('.MoneyRewardRecordComment', [
             m('span.MoneyRewardRecordCommentLabel', app.translator.trans('huoxin-money-reward.forum.record.comment')),

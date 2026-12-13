@@ -11,9 +11,7 @@ import app from 'flarum/forum/app';
 
 export default function formatMoney(amount: number | string): string {
   const moneyName =
-    app.forum.attribute<string>('huoxin-money-with-history.money_name') ||
-    app.forum.attribute<string>('antoinefr-money.moneyname') ||
-    '[money]';
+    app.forum.attribute<string>('huoxin-money-with-history.money_name') || app.forum.attribute<string>('antoinefr-money.moneyname') || '[money]';
 
   return moneyName.replace('[money]', String(amount));
 }
