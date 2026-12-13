@@ -12,28 +12,30 @@
 
 namespace Huoxin\MoneyReward;
 
-use Flarum\Api\Controller\ListPostsController;
-use Flarum\Api\Controller\ShowDiscussionController;
-use Flarum\Api\Serializer\BasicPostSerializer;
-use Flarum\Api\Serializer\BasicUserSerializer;
-use Flarum\Api\Serializer\ForumSerializer;
+use Flarum\Api\Context;
+use Flarum\Api\Endpoint;
+use Flarum\Api\Resource\DiscussionResource;
+use Flarum\Api\Resource\ForumResource;
+use Flarum\Api\Resource\PostResource;
+use Flarum\Api\Resource\UserResource;
+use Flarum\Api\Schema;
 use Flarum\Extend;
 use Flarum\Post\Post;
+use Flarum\Search\Database\DatabaseSearchDriver;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Huoxin\MoneyReward\Access\PostPolicy;
 use Huoxin\MoneyReward\Access\UserPolicy;
-use Huoxin\MoneyReward\Api\Controller\CreateRewardController;
-use Huoxin\MoneyReward\Api\Controller\ListUserRewardController;
 use Huoxin\MoneyReward\Api\Controller\SendMoneyController;
-use Huoxin\MoneyReward\Api\ForumAttributes;
-use Huoxin\MoneyReward\Api\PostAttributes;
-use Huoxin\MoneyReward\Api\Serializer\MoneyToAllRecordSerializer;
-use Huoxin\MoneyReward\Api\Serializer\RewardSerializer;
-use Huoxin\MoneyReward\Api\UserAttributes;
+use Huoxin\MoneyReward\Api\Resource\MoneyToAllRecordResource;
+use Huoxin\MoneyReward\Api\Resource\RewardResource;
+use Huoxin\MoneyReward\Api\Search\RewardSearcher;
+use Huoxin\MoneyReward\Api\Search\UserFilter;
 use Huoxin\MoneyReward\Event\BulkMoneySent;
 use Huoxin\MoneyReward\Event\PostRewarded;
 use Huoxin\MoneyReward\Model\Reward;
 use Huoxin\MoneyReward\Notification\MoneyReceivedBlueprint;
+use Huoxin\MoneyReward\Support\RewardConfig;
 
 return [
     (new Extend\Frontend('forum'))
@@ -47,22 +49,67 @@ return [
     new Extend\Locales(__DIR__.'/locale'),
 
     (new Extend\Routes('api'))
-        ->post('/posts/{id}/money-reward', 'money-reward.create', CreateRewardController::class)
-        ->get('/users/{id}/money-reward', 'money-reward.history', ListUserRewardController::class)
         ->post('/money-reward/send-to-all', 'money-reward.send-to-all', SendMoneyController::class),
 
-    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
-    (new Extend\ApiSerializer(ForumSerializer::class))
-        ->attributes(ForumAttributes::class),
+    (new Extend\ApiResource(ForumResource::class))
+        ->fields(fn () => [
+            Schema\Arr::make('huoxinMoneyRewardPreselection')
+                ->get(fn (): array => RewardConfig::preselection(resolve(SettingsRepositoryInterface::class))),
+            Schema\Boolean::make('huoxinMoneyRewardCustomAmounts')
+                ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
+                ->get(fn (): bool => true),
+            Schema\Number::make('huoxinMoneyRewardCustomAmountsMin')
+                ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
+                ->get(fn (): float => max(0, (float) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.min'))),
+            Schema\Number::make('huoxinMoneyRewardCustomAmountsMax')
+                ->nullable()
+                ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
+                ->get(fn (): ?float => ((float) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.max')) ?: null),
+            Schema\Integer::make('huoxinMoneyRewardCustomAmountsDecimals')
+                ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
+                ->get(fn (): int => max(0, (int) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.decimals'))),
+            Schema\Boolean::make('huoxinMoneyRewardCreateMoney')
+                ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.createMoney'))
+                ->get(fn (): bool => true),
+        ]),
 
-    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
-    (new Extend\ApiSerializer(BasicPostSerializer::class))
-        ->attributes(PostAttributes::class)
-        ->hasMany('moneyRewards', RewardSerializer::class),
+    (new Extend\ApiResource(PostResource::class))
+        ->fields(fn () => [
+            Schema\Boolean::make('rewardWithMoney')
+                ->get(fn (Post $post, Context $context): bool => $context->getActor()->can('rewardWithMoney', $post)),
+            Schema\Relationship\ToMany::make('moneyRewards')
+                ->type('money-reward')
+                ->includable(),
+        ])
+        ->endpoint(['index', 'show', 'create', 'update'], fn (Endpoint\Index|Endpoint\Show|Endpoint\Create|Endpoint\Update $endpoint) => $endpoint
+            ->addDefaultInclude(['moneyRewards.giver'])
+            ->eagerLoad(['moneyRewards.giver.groups'])),
 
-    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
-    (new Extend\ApiSerializer(BasicUserSerializer::class))
-        ->attributes(UserAttributes::class),
+    (new Extend\ApiResource(DiscussionResource::class))
+        ->endpoint(['show', 'create'], fn (Endpoint\Show|Endpoint\Create $endpoint) => $endpoint
+            ->addDefaultInclude(['firstPost.moneyRewards.giver', 'lastPost.moneyRewards.giver'])
+            ->eagerLoadWhenIncluded([
+                'firstPost' => ['firstPost.moneyRewards.giver.groups'],
+                'lastPost' => ['lastPost.moneyRewards.giver.groups'],
+            ]))
+        ->endpoint('index', fn (Endpoint\Index $endpoint) => $endpoint
+            ->eagerLoadWhenIncluded([
+                'firstPost' => ['firstPost.moneyRewards', 'firstPost.moneyRewards.giver.groups'],
+                'lastPost' => ['lastPost.moneyRewards', 'lastPost.moneyRewards.giver.groups'],
+            ])),
+
+    (new Extend\ApiResource(UserResource::class))
+        ->fields(fn () => [
+            Schema\Boolean::make('canSeeMoneyRewardHistory')
+                ->get(fn (User $user, Context $context): bool => $context->getActor()->can('seeMoneyRewardHistory', $user)),
+        ]),
+
+    new Extend\ApiResource(MoneyToAllRecordResource::class),
+    new Extend\ApiResource(RewardResource::class),
+
+    (new Extend\SearchDriver(DatabaseSearchDriver::class))
+        ->addSearcher(Reward::class, RewardSearcher::class)
+        ->addFilter(RewardSearcher::class, UserFilter::class),
 
     (new Extend\Policy())
         ->modelPolicy(Post::class, PostPolicy::class)
@@ -71,16 +118,8 @@ return [
     (new Extend\Model(Post::class))
         ->hasMany('moneyRewards', Reward::class, 'post_id'),
 
-    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
-    (new Extend\ApiController(ListPostsController::class))
-        ->addInclude('moneyRewards.giver'),
-
-    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
-    (new Extend\ApiController(ShowDiscussionController::class))
-        ->addInclude('posts.moneyRewards.giver'),
-
     (new Extend\Settings())
-        ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval', false)
+        ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval')
         ->default('huoxin-money-reward.create_money_by_default', false)
         ->default('huoxin-money-reward.reward_private_posts', false)
         ->default('huoxin-money-reward.preselection', '')
@@ -90,6 +129,13 @@ return [
 
     (new Extend\Notification())
         ->type(MoneyReceivedBlueprint::class, ['alert']),
+
+    (new Extend\Conditional())
+        ->whenExtensionEnabled('flarum-tags', fn (): array => [
+            (new Extend\ApiResource(RewardResource::class))
+                ->endpoint('index', fn (Endpoint\Index $endpoint) => $endpoint
+                    ->eagerLoadWhenIncluded(['post.discussion' => ['post.discussion.tags']])),
+        ]),
 
     (new Extend\Conditional())
         ->whenExtensionEnabled('flarum-audit', function (): array {
@@ -106,6 +152,10 @@ return [
                             'notify' => $event->notify,
                             'include_suspended' => $event->includeSuspended,
                             'last_activity' => $event->lastActivity,
+                            'target_type' => $event->targetType,
+                            'group_ids' => $event->groupIds !== [] ? $event->groupIds : null,
+                            'user_ids' => $event->userIds !== [] ? $event->userIds : null,
+                            'filter_query' => $event->filterQuery !== '' ? $event->filterQuery : null,
                         ], fn ($value): bool => $value !== null);
                     })
                     ->listen(PostRewarded::class, 'money_reward.post_reward_created', function (PostRewarded $event): ?array {
@@ -122,6 +172,4 @@ return [
                     }),
             ];
         }),
-    new Extend\ApiResource(Api\Resource\MoneyToAllRecordResource::class),
-    new Extend\ApiResource(Api\Resource\RewardResource::class),
 ];
