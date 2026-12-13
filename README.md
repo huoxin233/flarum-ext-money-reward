@@ -21,10 +21,12 @@ composer require huoxin/money-reward:"*"
 
 ## Migrating from Clark Winkelmann's Extensions
 
+> **Warning**: You must **disable** `clarkwinkelmann/flarum-ext-money-rewards` and `clarkwinkelmann/flarum-ext-money-to-all` in the Admin panel **before** enabling `huoxin/money-reward`. Enabling both at the same time will cause route and relation conflicts.
+
 If upgrading from `clarkwinkelmann/flarum-ext-money-rewards` or `clarkwinkelmann/flarum-ext-money-to-all`:
 
-1. Disable the old extensions in the Admin panel (do not purge/delete their database records).
-2. Install `huoxin/money-reward` and run `php flarum migrate`.
+1. Disable both old extensions in the Admin panel (do **not** purge/delete their database tables or records).
+2. Install `huoxin/money-reward`, run `php flarum migrate`, and enable `Money Reward` in the Admin panel.
 3. Existing records from `money_rewards` / `money_to_all`, settings (`money-rewards.*`), and permissions are automatically migrated to `huoxin_money_rewards`, `huoxin_money_to_all`, and `huoxin-money-reward.*` (original tables are preserved untouched for safety).
 4. Once you verify `Money Reward` works, remove the old packages via Composer.
 
