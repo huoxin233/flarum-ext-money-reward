@@ -30,16 +30,16 @@ class RewardConfigTest extends TestCase
                 return [];
             }
 
-            public function get($key, $default = null)
+            public function get(string $key, mixed $default = null): mixed
             {
                 return $key === 'huoxin-money-reward.preselection' ? $this->preselection : $default;
             }
 
-            public function set($key, $value): void
+            public function set(string $key, mixed $value): void
             {
             }
 
-            public function delete($key): void
+            public function delete(string $keyLike): void
             {
             }
         };

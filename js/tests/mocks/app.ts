@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 
 const forumAttributes: Record<string, unknown> = {};
+const storeRecords: Record<string, unknown[]> = {};
 
 const app = {
   forum: {
@@ -40,6 +41,11 @@ const app = {
   modal: { show: jest.fn() },
   store: {
     models: {} as Record<string, unknown>,
+    all: jest.fn(<T = unknown>(type: string): T[] => (storeRecords[type] || []) as T[]),
+    find: jest.fn(<T = unknown[]>(type: string): Promise<T> => Promise.resolve((storeRecords[type] || []) as unknown as T)),
+    __setRecords(type: string, records: unknown[]) {
+      storeRecords[type] = records;
+    },
     pushPayload: jest.fn((p: { data?: unknown }) => p?.data ?? []),
   },
   notificationComponents: {} as Record<string, unknown>,
@@ -50,6 +56,23 @@ const app = {
       registerSetting: () => app.extensionData.for(),
       registerPermission: () => app.extensionData.for(),
     }),
+  },
+  search: {
+    gambits: {
+      for: jest.fn(() => [
+        {
+          type: 'keyValue',
+          enabled: () => true,
+          suggestion: () => ({ key: 'group', hint: 'admin' }),
+        },
+        {
+          type: 'grouped',
+          enabled: () => true,
+          suggestion: () => ({ group: 'is', key: ['suspended'] }),
+        },
+      ]),
+      apply: jest.fn((_type: string, filter: Record<string, unknown>) => ({ ...filter })),
+    },
   },
   setTitle: jest.fn(),
 };

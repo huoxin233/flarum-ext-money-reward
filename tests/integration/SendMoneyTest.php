@@ -13,6 +13,7 @@ namespace Huoxin\MoneyReward\Tests\integration;
 
 use Carbon\Carbon;
 use Flarum\Audit\AuditLog;
+use Flarum\Group\Group;
 use Flarum\Notification\Notification;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
@@ -52,6 +53,12 @@ class SendMoneyTest extends TestCase
                     'is_email_confirmed' => 1,
                     'last_seen_at' => Carbon::now()->subDays(30)->toDateTimeString(),
                 ],
+            ],
+            Group::class => [
+                ['id' => 10, 'name_singular' => 'VIP', 'name_plural' => 'VIPs', 'color' => '#000', 'icon' => 'fas fa-star'],
+            ],
+            'group_user' => [
+                ['user_id' => 4, 'group_id' => 10],
             ],
         ]);
 
@@ -153,5 +160,128 @@ class SendMoneyTest extends TestCase
             ->where('source_key', 'huoxin-money-reward.forum.money-history.money_received')
             ->count();
         $this->assertSame(2, $historyCount);
+    }
+
+    #[Test]
+    public function admin_can_target_specific_groups_and_users(): void
+    {
+        // Dry run with empty groupIds returns 0 instead of 422
+        $emptyPreview = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'groups',
+                    'groupIds' => [],
+                    'dryRun' => true,
+                ],
+            ])
+        );
+        $this->assertSame(200, $emptyPreview->getStatusCode());
+        $this->assertSame(0, json_decode((string) $emptyPreview->getBody(), true)['userMatchCount']);
+
+        // Submitting empty groupIds fails validation
+        $emptySubmit = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'groups',
+                    'groupIds' => [],
+                    'amount' => 10,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(422, $emptySubmit->getStatusCode());
+
+        // Target VIP group (user 4 only)
+        $groupResponse = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'groups',
+                    'groupIds' => [10],
+                    'amount' => 15,
+                    'notify' => false,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(200, $groupResponse->getStatusCode());
+        $this->assertSame(1, json_decode((string) $groupResponse->getBody(), true)['userMatchCount']);
+        $this->assertEquals(15.0, (float) User::query()->findOrFail(4)->money);
+        $this->assertEquals(10.0, (float) User::query()->findOrFail(2)->money);
+
+        // Target specific user IDs ([2])
+        $userResponse = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'users',
+                    'userIds' => [2],
+                    'amount' => 25,
+                    'notify' => false,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(200, $userResponse->getStatusCode());
+        $this->assertSame(1, json_decode((string) $userResponse->getBody(), true)['userMatchCount']);
+        $this->assertEquals(35.0, (float) User::query()->findOrFail(2)->money);
+        $this->assertEquals(0.0, (float) User::query()->findOrFail(1)->money);
+
+        $latestAudit = AuditLog::query()->where('action', 'money_reward.bulk_sent')->orderByDesc('id')->first();
+        $this->assertNotNull($latestAudit);
+        $this->assertSame('users', $latestAudit->payload['target_type']);
+        $this->assertSame([2], $latestAudit->payload['user_ids']);
+
+        // Gambit/search filter: empty filter returns 0 on dryRun and 422 on submit
+        $emptyFilterPreview = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'filter',
+                    'filter' => [],
+                    'dryRun' => true,
+                ],
+            ])
+        );
+        $this->assertSame(200, $emptyFilterPreview->getStatusCode());
+        $this->assertSame(0, json_decode((string) $emptyFilterPreview->getBody(), true)['userMatchCount']);
+
+        $invalidFilterSubmit = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'filter',
+                    'filter' => ['nonexistentFilter' => '1'],
+                    'amount' => 5,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(422, $invalidFilterSubmit->getStatusCode());
+
+        // Gambit/search filter: match group 10 and username fulltext via UserSearcher filters
+        $gambitResponse = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'filter',
+                    'filter' => ['group' => '10'],
+                    'filterQuery' => 'group:10',
+                    'amount' => 10,
+                    'notify' => false,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(200, $gambitResponse->getStatusCode());
+        $this->assertSame(1, json_decode((string) $gambitResponse->getBody(), true)['userMatchCount']);
+        $this->assertEquals(25.0, (float) User::query()->findOrFail(4)->money);
+
+        $gambitAudit = AuditLog::query()->where('action', 'money_reward.bulk_sent')->orderByDesc('id')->first();
+        $this->assertNotNull($gambitAudit);
+        $this->assertSame('filter', $gambitAudit->payload['target_type']);
+        $this->assertSame('group:10', $gambitAudit->payload['filter_query']);
     }
 }

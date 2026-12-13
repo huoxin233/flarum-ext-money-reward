@@ -71,9 +71,9 @@ class RewardHistoryTest extends TestCase
     public function non_auditor_sees_redacted_placeholder_without_private_post_content_or_title(): void
     {
         $response = $this->send(
-            $this->request('GET', '/api/users/3/money-reward', [
+            $this->request('GET', '/api/money-reward', [
                 'authenticatedAs' => 2,
-            ])
+            ])->withQueryParams(['filter' => ['user' => '3']])
         );
 
         $this->assertSame(200, $response->getStatusCode());
@@ -98,9 +98,9 @@ class RewardHistoryTest extends TestCase
     public function auditor_can_view_private_post_details_for_audit(): void
     {
         $response = $this->send(
-            $this->request('GET', '/api/users/3/money-reward', [
+            $this->request('GET', '/api/money-reward', [
                 'authenticatedAs' => 4,
-            ])
+            ])->withQueryParams(['filter' => ['user' => '3']])
         );
 
         $this->assertSame(200, $response->getStatusCode());
@@ -117,8 +117,8 @@ class RewardHistoryTest extends TestCase
     public function reward_history_supports_pagination(): void
     {
         $page1 = json_decode((string) $this->send(
-            $this->request('GET', '/api/users/3/money-reward', ['authenticatedAs' => 4])
-                ->withQueryParams(['page' => ['limit' => 1, 'offset' => 0]])
+            $this->request('GET', '/api/money-reward', ['authenticatedAs' => 4])
+                ->withQueryParams(['filter' => ['user' => '3'], 'page' => ['limit' => 1, 'offset' => 0]])
         )->getBody(), true);
 
         $this->assertCount(1, $page1['data']);
@@ -126,12 +126,68 @@ class RewardHistoryTest extends TestCase
         $this->assertArrayHasKey('next', $page1['links']);
 
         $page2 = json_decode((string) $this->send(
-            $this->request('GET', '/api/users/3/money-reward', ['authenticatedAs' => 4])
-                ->withQueryParams(['page' => ['limit' => 1, 'offset' => 1]])
+            $this->request('GET', '/api/money-reward', ['authenticatedAs' => 4])
+                ->withQueryParams(['filter' => ['user' => '3'], 'page' => ['limit' => 1, 'offset' => 1]])
         )->getBody(), true);
 
         $this->assertCount(1, $page2['data']);
         $this->assertSame('1', $page2['data'][0]['id']);
         $this->assertArrayNotHasKey('next', $page2['links']);
+    }
+
+    #[Test]
+    public function reward_history_avoids_n_plus_one_queries_across_10_rewards(): void
+    {
+        $now = Carbon::now();
+        $targetUser = User::factory()->create(['username' => 'bulk_receiver']);
+
+        for ($i = 0; $i < 10; $i++) {
+            $giver = User::factory()->create(['username' => 'giver_'.$i]);
+            $discussion = Discussion::factory()->create([
+                'title' => 'Discussion '.$i,
+                'user_id' => $targetUser->id,
+                'is_private' => $i % 2,
+                'created_at' => $now,
+            ]);
+            $postId = (int) $this->database()->table('posts')->insertGetId([
+                'discussion_id' => $discussion->id,
+                'user_id' => $targetUser->id,
+                'type' => 'comment',
+                'content' => '<t><p>Post body '.$i.'</p></t>',
+                'number' => 1,
+                'is_private' => 0,
+                'created_at' => $now->toDateTimeString(),
+            ]);
+
+            $reward = new Reward();
+            $reward->post_id = $postId;
+            $reward->giver_user_id = (int) $giver->id;
+            $reward->receiver_user_id = (int) $targetUser->id;
+            $reward->amount = 5 + $i;
+            $reward->new_money = false;
+            $reward->comment = 'Comment '.$i;
+            $reward->created_at = $now->copy()->subMinutes(10 - $i);
+            $reward->updated_at = $now->copy()->subMinutes(10 - $i);
+            $reward->save();
+        }
+
+        // Non-auditor receives 10 rewards with 5 redacted; RepeatedQueryDetector enforces no N+1.
+        $normalResponse = $this->send(
+            $this->request('GET', '/api/money-reward', ['authenticatedAs' => 2])
+                ->withQueryParams(['filter' => ['user' => (string) $targetUser->id]])
+        );
+        $this->assertSame(200, $normalResponse->getStatusCode());
+        $normalPayload = json_decode((string) $normalResponse->getBody(), true);
+        $this->assertCount(10, $normalPayload['data']);
+
+        // Auditor receives all 10 rewards unredacted including private discussions; zero N+1.
+        $auditorResponse = $this->send(
+            $this->request('GET', '/api/money-reward', ['authenticatedAs' => 4])
+                ->withQueryParams(['filter' => ['user' => (string) $targetUser->id]])
+        );
+        $this->assertSame(200, $auditorResponse->getStatusCode());
+        $auditorPayload = json_decode((string) $auditorResponse->getBody(), true);
+        $this->assertCount(10, $auditorPayload['data']);
+        $this->assertStringContainsString('Discussion 1', (string) $auditorResponse->getBody());
     }
 }

@@ -1,4 +1,4 @@
-import { m, render, findAll } from '../setup';
+import { m, render, findAll, matches } from '../setup';
 import PostRewards from '../../src/forum/components/PostRewards';
 import type Post from 'flarum/common/models/Post';
 
@@ -27,7 +27,7 @@ describe('PostRewards', () => {
 
     const out = render(m(PostRewards as never, { post }));
 
-    expect(findAll(out, (v) => v.tag === '.PostMoneyRewards').length).toBe(1);
-    expect(findAll(out, (v) => v.tag === 'li.MoneyRewardRecord').length).toBe(1);
+    expect(findAll(out, (v) => matches(v, '.PostMoneyRewards')).length).toBe(1);
+    expect(findAll(out, (v) => matches(v, 'li.MoneyRewardRecord')).length).toBe(1);
   });
 });

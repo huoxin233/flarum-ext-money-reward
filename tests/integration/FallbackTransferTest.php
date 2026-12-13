@@ -90,8 +90,8 @@ class FallbackTransferTest extends TestCase
                 ->where('group_id', 3)
                 ->where('permission', 'discussion.huoxin-money-reward.rewardPostsWithMoney')
                 ->delete();
-            $connection->table('access_tokens')->whereIn('user_id', [1, 2, 3])->delete();
-            $connection->table('users')->whereIn('id', [2, 3])->delete();
+            $connection->table('access_tokens')->where('user_id', '>=', 1)->delete();
+            $connection->table('users')->where('id', '>=', 2)->delete();
             $connection->table('settings')->where('key', 'huoxin-money-reward.preselection')->delete();
 
             if ($schema->hasColumn('users', 'money')) {
@@ -116,14 +116,20 @@ class FallbackTransferTest extends TestCase
     public function post_reward_falls_back_to_direct_balance_updates_without_money_with_history(): void
     {
         $response = $this->send(
-            $this->request('POST', '/api/posts/1/money-reward', [
+            $this->request('POST', '/api/money-reward', [
                 'authenticatedAs' => 2,
                 'json' => [
                     'data' => [
+                        'type' => 'money-reward',
                         'attributes' => [
                             'amount' => 10,
                             'comment' => 'Direct fallback',
                             'createMoney' => false,
+                        ],
+                        'relationships' => [
+                            'post' => [
+                                'data' => ['type' => 'posts', 'id' => '1'],
+                            ],
                         ],
                     ],
                 ],
@@ -155,5 +161,28 @@ class FallbackTransferTest extends TestCase
         $this->assertEquals(45.0, (float) User::query()->findOrFail(2)->money);
         $this->assertEquals(20.0, (float) User::query()->findOrFail(3)->money);
         $this->assertSame(1, MoneyToAllRecord::query()->count());
+    }
+
+    #[Test]
+    public function bulk_send_fallback_avoids_n_plus_one_queries_across_10_users(): void
+    {
+        $createdUsers = User::factory()->count(10)->create(['money' => 0]);
+
+        $response = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'amount' => 12,
+                    'notify' => false,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $payload = json_decode((string) $response->getBody(), true);
+        $this->assertSame(13, $payload['userMatchCount']);
+        $this->assertEquals(12.0, (float) User::query()->findOrFail($createdUsers->first()->id)->money);
+        $this->assertEquals(12.0, (float) User::query()->findOrFail($createdUsers->last()->id)->money);
     }
 }

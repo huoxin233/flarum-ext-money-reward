@@ -3,6 +3,7 @@ import { m } from '../setup';
 import Component, { ComponentAttrs } from './Component';
 
 export interface IInternalModalAttrs extends ComponentAttrs {}
+export interface IFormModalAttrs extends ComponentAttrs {}
 
 export default abstract class Modal<T extends IInternalModalAttrs = IInternalModalAttrs> extends Component<T> {
   loading: boolean = false;

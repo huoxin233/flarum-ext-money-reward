@@ -105,14 +105,20 @@ class PostRewardTest extends TestCase
     public function normal_user_can_reward_public_post_with_preselection_without_audit_bloat(): void
     {
         $response = $this->send(
-            $this->request('POST', '/api/posts/1/money-reward', [
+            $this->request('POST', '/api/money-reward', [
                 'authenticatedAs' => 2,
                 'json' => [
                     'data' => [
+                        'type' => 'money-reward',
                         'attributes' => [
                             'amount' => 10,
                             'comment' => '',
                             'createMoney' => false,
+                        ],
+                        'relationships' => [
+                            'post' => [
+                                'data' => ['type' => 'posts', 'id' => '1'],
+                            ],
                         ],
                     ],
                 ],
@@ -148,12 +154,18 @@ class PostRewardTest extends TestCase
     public function zero_amount_returns_validation_error(): void
     {
         $response = $this->send(
-            $this->request('POST', '/api/posts/1/money-reward', [
+            $this->request('POST', '/api/money-reward', [
                 'authenticatedAs' => 2,
                 'json' => [
                     'data' => [
+                        'type' => 'money-reward',
                         'attributes' => [
                             'amount' => 0,
+                        ],
+                        'relationships' => [
+                            'post' => [
+                                'data' => ['type' => 'posts', 'id' => '1'],
+                            ],
                         ],
                     ],
                 ],
@@ -167,14 +179,20 @@ class PostRewardTest extends TestCase
     public function staff_with_create_money_can_mint_reward_and_log_audit(): void
     {
         $response = $this->send(
-            $this->request('POST', '/api/posts/1/money-reward', [
+            $this->request('POST', '/api/money-reward', [
                 'authenticatedAs' => 4,
                 'json' => [
                     'data' => [
+                        'type' => 'money-reward',
                         'attributes' => [
                             'amount' => 5,
                             'createMoney' => true,
                             'comment' => 'Staff bonus',
+                        ],
+                        'relationships' => [
+                            'post' => [
+                                'data' => ['type' => 'posts', 'id' => '1'],
+                            ],
                         ],
                     ],
                 ],
@@ -203,22 +221,91 @@ class PostRewardTest extends TestCase
     #[Test]
     public function private_hidden_own_and_unpermitted_tag_posts_cannot_be_rewarded(): void
     {
-        $payload = ['json' => ['data' => ['attributes' => ['amount' => 5]]]];
+        $rewardPayload = fn (string $postId): array => [
+            'authenticatedAs' => 2,
+            'json' => [
+                'data' => [
+                    'type' => 'money-reward',
+                    'attributes' => ['amount' => 5],
+                    'relationships' => [
+                        'post' => [
+                            'data' => ['type' => 'posts', 'id' => $postId],
+                        ],
+                    ],
+                ],
+            ],
+        ];
 
         // Private discussion blocked by default
-        $this->assertSame(403, $this->send($this->request('POST', '/api/posts/3/money-reward', ['authenticatedAs' => 2] + $payload))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('POST', '/api/money-reward', $rewardPayload('3')))->getStatusCode());
 
         // Hidden post blocked
-        $this->assertSame(403, $this->send($this->request('POST', '/api/posts/2/money-reward', ['authenticatedAs' => 2] + $payload))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('POST', '/api/money-reward', $rewardPayload('2')))->getStatusCode());
 
         // Own post blocked
-        $this->assertSame(403, $this->send($this->request('POST', '/api/posts/5/money-reward', ['authenticatedAs' => 2] + $payload))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('POST', '/api/money-reward', $rewardPayload('5')))->getStatusCode());
 
         // Restricted tag without per-tag permission blocked
-        $this->assertSame(403, $this->send($this->request('POST', '/api/posts/4/money-reward', ['authenticatedAs' => 2] + $payload))->getStatusCode());
+        $this->assertSame(403, $this->send($this->request('POST', '/api/money-reward', $rewardPayload('4')))->getStatusCode());
 
         // Enabling reward_private_posts allows rewarding the private discussion post
         $this->app()->getContainer()->make(SettingsRepositoryInterface::class)->set('huoxin-money-reward.reward_private_posts', true);
-        $this->assertSame(201, $this->send($this->request('POST', '/api/posts/3/money-reward', ['authenticatedAs' => 2] + $payload))->getStatusCode());
+        $this->assertSame(201, $this->send($this->request('POST', '/api/money-reward', $rewardPayload('3')))->getStatusCode());
+    }
+
+    #[Test]
+    public function discussion_and_posts_with_10_rewarded_posts_avoid_n_plus_one_queries(): void
+    {
+        $now = Carbon::now();
+        $discussion = Discussion::factory()->create([
+            'title' => 'Many Rewards Topic',
+            'user_id' => 3,
+            'comment_count' => 10,
+            'is_private' => 0,
+            'created_at' => $now,
+        ]);
+        $discussion->tags()->attach(1);
+
+        for ($i = 0; $i < 10; $i++) {
+            $giver = User::factory()->create(['username' => 'tipper_'.$i]);
+            $postId = (int) $this->database()->table('posts')->insertGetId([
+                'discussion_id' => $discussion->id,
+                'user_id' => 3,
+                'type' => 'comment',
+                'content' => '<t><p>Rewarded post '.$i.'</p></t>',
+                'number' => $i + 1,
+                'is_private' => 0,
+                'created_at' => $now->toDateTimeString(),
+            ]);
+
+            $reward = new Reward();
+            $reward->post_id = $postId;
+            $reward->giver_user_id = (int) $giver->id;
+            $reward->receiver_user_id = 3;
+            $reward->amount = 10;
+            $reward->new_money = false;
+            $reward->comment = 'Tip '.$i;
+            $reward->created_at = $now;
+            $reward->updated_at = $now;
+            $reward->save();
+        }
+
+        // RepeatedQueryDetector verifies no N+1 when listing 10 rewarded posts with tags enabled.
+        $postsResponse = $this->send(
+            $this->request('GET', '/api/posts', ['authenticatedAs' => 2])
+                ->withQueryParams(['filter' => ['discussion' => (string) $discussion->id]])
+        );
+        $this->assertSame(200, $postsResponse->getStatusCode());
+        $postsPayload = json_decode((string) $postsResponse->getBody(), true);
+        $this->assertCount(10, $postsPayload['data']);
+        $this->assertNotEmpty(array_filter(
+            $postsPayload['included'] ?? [],
+            fn (array $item): bool => ($item['type'] ?? null) === 'money-reward'
+        ));
+
+        $discussionResponse = $this->send(
+            $this->request('GET', '/api/discussions/'.$discussion->id, ['authenticatedAs' => 2])
+        );
+        $this->assertSame(200, $discussionResponse->getStatusCode());
     }
 }

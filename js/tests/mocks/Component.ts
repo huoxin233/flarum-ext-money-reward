@@ -19,6 +19,8 @@ export default abstract class Component<CustomAttrs extends ComponentAttrs = Com
 
   onupdate(_vnode?: unknown) {}
 
+  onremove(_vnode?: unknown) {}
+
   onbeforeupdate(vnode: { attrs: CustomAttrs }) {
     this.attrs = vnode.attrs;
   }
