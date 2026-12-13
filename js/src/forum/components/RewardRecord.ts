@@ -11,9 +11,9 @@
 import app from 'flarum/forum/app';
 import Component, { ComponentAttrs } from 'flarum/common/Component';
 import Link from 'flarum/common/components/Link';
-import avatar from 'flarum/common/helpers/avatar';
+import Avatar from 'flarum/common/components/Avatar';
 import humanTime from 'flarum/common/helpers/humanTime';
-import icon from 'flarum/common/helpers/icon';
+import Icon from 'flarum/common/components/Icon';
 import username from 'flarum/common/helpers/username';
 import Reward from '../models/Reward';
 import FormattedMoney from './FormattedMoney';
@@ -31,12 +31,27 @@ export default class RewardRecord extends Component<RewardRecordAttrs> {
     const receiver = reward.receiver() || null;
     const post = reward.post();
 
-    const giverContent = [avatar(giver), username(giver)];
-    const receiverContent = [avatar(receiver), username(receiver)];
+    const giverContent = [
+      Avatar.component({
+        user: giver,
+      }),
+      username(giver),
+    ];
+    const receiverContent = [
+      Avatar.component({
+        user: receiver,
+      }),
+      username(receiver),
+    ];
     const comment = reward.comment();
 
     return m('li.MoneyRewardRecord', [
-      m('span.MoneyRewardRecordIcon', icon('fas fa-gift')),
+      m(
+        'span.MoneyRewardRecordIcon',
+        Icon.component({
+          name: 'fas fa-gift',
+        })
+      ),
       m('span.MoneyRewardRecordDate', humanTime(reward.createdAt()!)),
       m(
         'span.MoneyRewardRecordAmount',

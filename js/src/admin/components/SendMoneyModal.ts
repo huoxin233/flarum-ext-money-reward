@@ -10,7 +10,8 @@
 
 import type Mithril from 'mithril';
 import app from 'flarum/admin/app';
-import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
+import { IFormModalAttrs } from 'flarum/common/components/FormModal';
+import FormModal from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Switch from 'flarum/common/components/Switch';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
@@ -20,7 +21,7 @@ interface SendMoneyResponse {
   userMatchCount: number;
 }
 
-export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
+export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
   amount: string = '';
   notify: boolean = false;
   message: string = '';
@@ -36,7 +37,7 @@ export default class SendMoneyModal extends Modal<IInternalModalAttrs> {
     return app.translator.trans('huoxin-money-reward.lib.modal.title');
   }
 
-  oncreate(vnode: Mithril.VnodeDOM<IInternalModalAttrs, this>) {
+  oncreate(vnode: Mithril.VnodeDOM<IFormModalAttrs, this>) {
     super.oncreate(vnode);
 
     this.refresh();

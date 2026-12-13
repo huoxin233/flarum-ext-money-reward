@@ -13,7 +13,7 @@ import Button from 'flarum/common/components/Button';
 import SendMoneyModal from './components/SendMoneyModal';
 
 app.initializers.add('huoxin-money-reward', () => {
-  app.extensionData
+  app.registry
     .for('huoxin-money-reward')
     .registerSetting(() => {
       return m(

@@ -10,18 +10,19 @@
 
 import type Mithril from 'mithril';
 import app from 'flarum/forum/app';
-import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
+import { IFormModalAttrs } from 'flarum/common/components/FormModal';
+import FormModal from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import Switch from 'flarum/common/components/Switch';
 import { ApiPayloadSingle } from 'flarum/common/Store';
 import Post from 'flarum/common/models/Post';
 import FormattedMoney from './FormattedMoney';
 
-interface RewardModalAttrs extends IInternalModalAttrs {
+interface RewardModalAttrs extends IFormModalAttrs {
   post: Post;
 }
 
-export default class RewardModal extends Modal<RewardModalAttrs> {
+export default class RewardModal extends FormModal<RewardModalAttrs> {
   preselectAmount: number = 0;
   customAmount: boolean = false;
   customAmountValue: string = '';
