@@ -17,6 +17,9 @@ use Flarum\Post\Post;
 
 class PostAttributes
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function __invoke(BasicPostSerializer $serializer, Post $post): array
     {
         if ($serializer->getActor()->can('rewardWithMoney', $post)) {

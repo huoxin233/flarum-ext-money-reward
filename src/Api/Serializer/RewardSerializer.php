@@ -25,7 +25,7 @@ class RewardSerializer extends AbstractSerializer
 
     /**
      * @param Reward $reward
-     * @return array
+     * @return array<string, mixed>
      */
     protected function getDefaultAttributes($reward): array
     {
@@ -40,6 +40,7 @@ class RewardSerializer extends AbstractSerializer
         ];
     }
 
+    /** @param Reward $reward */
     public function post($reward): ?Relationship
     {
         if ($reward->getAttribute('post_redacted')) {
@@ -49,22 +50,26 @@ class RewardSerializer extends AbstractSerializer
         return $this->hasOne($reward, BasicPostSerializer::class);
     }
 
+    /** @param Reward $reward */
     public function giver($reward): ?Relationship
     {
         return $this->hasOne($reward, BasicUserSerializer::class);
     }
 
+    /** @param Reward $reward */
     public function receiver($reward): ?Relationship
     {
         return $this->hasOne($reward, BasicUserSerializer::class);
     }
 
+    /** @param Reward $reward */
     public function fullGiver($reward): ?Relationship
     {
         // Same relation but with complete serializer to refresh user profile
         return $this->hasOne($reward, UserSerializer::class, 'giver');
     }
 
+    /** @param Reward $reward */
     public function fullReceiver($reward): ?Relationship
     {
         return $this->hasOne($reward, UserSerializer::class, 'receiver');

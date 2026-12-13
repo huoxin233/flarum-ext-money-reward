@@ -35,6 +35,7 @@ class CreateRewardController extends AbstractCreateController
     // We return the post with moneyRewards relation so that the UI updates with the new reward
     public $serializer = PostSerializer::class;
 
+    /** @var string[] */
     public $include = [
         // We include giver because it's listed under the post and also to update the actor's balance in the UI
         'moneyRewards.giver',
@@ -82,7 +83,7 @@ class CreateRewardController extends AbstractCreateController
 
         if ($createMoney) {
             $actor->assertCan('huoxin-money-reward.createMoney');
-        } elseif ((float) $actor->money < $amount) {
+        } elseif ((float) $actor->getAttribute('money') < $amount) {
             throw new ValidationException([
                 'amount' => $this->translator->trans('huoxin-money-reward.api.error.notEnoughFunds'),
             ]);

@@ -23,6 +23,9 @@ class ForumAttributes
     ) {
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function __invoke(ForumSerializer $serializer): array
     {
         $attributes = [

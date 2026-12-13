@@ -13,11 +13,16 @@
 namespace Huoxin\MoneyReward\Api\Serializer;
 
 use Flarum\Api\Serializer\AbstractSerializer;
+use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 
 class MoneyToAllRecordSerializer extends AbstractSerializer
 {
     protected $type = 'moneyToAll';
 
+    /**
+     * @param MoneyToAllRecord|array<string, mixed> $model
+     * @return array<string, mixed>
+     */
     protected function getDefaultAttributes($model): array
     {
         return [];

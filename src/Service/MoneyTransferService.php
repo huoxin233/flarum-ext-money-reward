@@ -14,13 +14,14 @@ namespace Huoxin\MoneyReward\Service;
 use AntoineFr\Money\Event\MoneyUpdated;
 use Flarum\Extension\ExtensionManager;
 use Flarum\User\User;
-use Huoxin\MoneyWithHistory\Service\BalanceManager;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 
 class MoneyTransferService
 {
+    private const BALANCE_MANAGER_CLASS = 'Huoxin\\MoneyWithHistory\\Service\\BalanceManager';
+
     public function __construct(
         protected Container $container,
         protected Dispatcher $events,
@@ -35,6 +36,7 @@ class MoneyTransferService
      * Uses Huoxin\MoneyWithHistory\Service\BalanceManager when money-with-history is enabled;
      * otherwise falls back to direct User::$money updates and AntoineFr\Money\Event\MoneyUpdated.
      *
+     * @param array<string, mixed> $sourceParams
      * @param callable(?User, User): void $withinTransaction
      */
     public function transferPostReward(
@@ -50,7 +52,7 @@ class MoneyTransferService
         }
 
         if ($balanceManager = $this->resolveBalanceManager()) {
-            return $balanceManager->transferBalance(
+            return (bool) $balanceManager->transferBalance(
                 $createMoney ? null : $actor,
                 $recipient,
                 $amount,
@@ -96,19 +98,23 @@ class MoneyTransferService
             }
 
             if (! $createMoney) {
-                if ($lockedActor === null || (float) $lockedActor->money < $amount) {
+                $actorBalance = (float) $lockedActor?->getAttribute('money');
+
+                if ($lockedActor === null || $actorBalance < $amount) {
                     return false;
                 }
 
-                $lockedActor->money = (float) $lockedActor->money - $amount;
+                $newActorBalance = $actorBalance - $amount;
+                $lockedActor->setAttribute('money', $newActorBalance);
                 $lockedActor->save();
-                $actor->money = (float) $lockedActor->money;
+                $actor->setAttribute('money', $newActorBalance);
                 $updatedUsers[] = $lockedActor;
             }
 
-            $lockedRecipient->money = (float) $lockedRecipient->money + $amount;
+            $newRecipientBalance = (float) $lockedRecipient->getAttribute('money') + $amount;
+            $lockedRecipient->setAttribute('money', $newRecipientBalance);
             $lockedRecipient->save();
-            $recipient->money = (float) $lockedRecipient->money;
+            $recipient->setAttribute('money', $newRecipientBalance);
             $updatedUsers[] = $lockedRecipient;
 
             $withinTransaction($lockedActor, $lockedRecipient);
@@ -137,7 +143,7 @@ class MoneyTransferService
         }
 
         if ($balanceManager = $this->resolveBalanceManager()) {
-            return $balanceManager->adjustBalances(
+            return (int) $balanceManager->adjustBalances(
                 $users,
                 $amount,
                 'MONEY_TO_ALL',
@@ -154,7 +160,7 @@ class MoneyTransferService
                 continue;
             }
 
-            $user->money = (float) $user->money + $amount;
+            $user->setAttribute('money', (float) $user->getAttribute('money') + $amount);
             $user->save();
 
             $this->dispatchAntoineFrMoneyUpdated($user);
@@ -164,13 +170,15 @@ class MoneyTransferService
         return $count;
     }
 
-    protected function resolveBalanceManager(): ?BalanceManager
+    protected function resolveBalanceManager(): ?object
     {
         if (
             $this->extensions->isEnabled('huoxin-money-with-history')
-            && class_exists(BalanceManager::class)
+            && class_exists(self::BALANCE_MANAGER_CLASS)
         ) {
-            return $this->container->make(BalanceManager::class);
+            $manager = $this->container->make(self::BALANCE_MANAGER_CLASS);
+
+            return is_object($manager) ? $manager : null;
         }
 
         return null;

@@ -28,6 +28,7 @@ class ListUserRewardController extends AbstractListController
 {
     public $serializer = RewardSerializer::class;
 
+    /** @var string[] */
     public $include = [
         'post.discussion',
         'giver',
@@ -51,7 +52,7 @@ class ListUserRewardController extends AbstractListController
         $limit = $this->extractLimit($request);
         $offset = $this->extractOffset($request);
 
-        /** @var Collection<int, Reward> $rewards */
+        /** @var Collection<Reward> $rewards */
         $rewards = Reward::query()
             ->where(function ($query) use ($user) {
                 $query->where('giver_user_id', $user->id)

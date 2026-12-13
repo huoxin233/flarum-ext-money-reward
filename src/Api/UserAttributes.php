@@ -17,6 +17,9 @@ use Flarum\User\User;
 
 class UserAttributes
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function __invoke(BasicUserSerializer $serializer, User $user): array
     {
         if ($serializer->getActor()->cannot('seeMoneyRewardHistory', $user)) {

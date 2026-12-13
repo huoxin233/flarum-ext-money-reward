@@ -35,6 +35,7 @@ class Reward extends AbstractModel
 
     public $timestamps = true;
 
+    /** @var array<string, string> */
     protected $casts = [
         'amount' => 'float',
         'new_money' => 'boolean',
