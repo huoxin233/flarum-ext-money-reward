@@ -3,22 +3,15 @@ import app from 'flarum/admin/app';
 import Button from 'flarum/common/components/Button';
 import SendMoneyModal from './components/SendMoneyModal';
 
-export default [
+const adminExtenders = [
   new Extend.Admin()
-    .customSetting(() => {
-      return m(
-        '.Form-group',
-        Button.component(
-          {
-            className: 'Button',
-            onclick: () => {
-              app.modal.show(SendMoneyModal);
-            },
-          },
-          app.translator.trans('huoxin-money-reward.admin.settings.send')
-        )
-      );
-    })
+    .customSetting(() => (
+      <div className="Form-group">
+        <Button className="Button" onclick={() => app.modal.show(SendMoneyModal)}>
+          {app.translator.trans('huoxin-money-reward.admin.settings.send')}
+        </Button>
+      </div>
+    ))
     .setting(() => ({
       type: 'switch',
       setting: 'huoxin-money-reward.create_money_by_default',
@@ -94,3 +87,5 @@ export default [
       'moderate'
     ),
 ];
+
+export default adminExtenders;

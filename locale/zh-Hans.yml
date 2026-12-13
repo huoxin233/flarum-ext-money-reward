@@ -1,8 +1,24 @@
 huoxin-money-reward:
   lib:
     modal:
-      title: 向所有用户发放奖励
+      title: 向用户发放奖励
       amount: 金额
+      targetType: 发放对象
+      targetOptions:
+        all: 所有用户
+        groups: 指定用户组
+        users: 指定用户
+        filter: 搜索 / Gambit 筛选
+      groups: 用户组
+      groupsHelp: 请选择一个或多个用户组。选择“会员”用户组将匹配所有注册用户。
+      users: 用户
+      usersPlaceholder: 输入用户名搜索用户…
+      usersEmpty: 未找到匹配的用户。
+      noUsersSelected: 请至少选择一位用户。
+      removeUser: 移除用户
+      filterQuery: 用户搜索 / Gambit 筛选条件
+      filterPlaceholder: "例如：group:admin -is:suspended"
+      filterHelp: 支持使用 Flarum 用户搜索与 Gambit 语法（如 group、email、is:suspended、is:bounced）。
       notify: 向用户发送站内通知
       message: 消息
       messagePlaceholder: 启用通知以附带自定义消息
@@ -66,3 +82,4 @@ huoxin-money-reward:
     error:
       decimals: 金额最多允许 {decimals} 位小数。
       notEnoughFunds: 余额不足。
+      invalidFilter: 用户筛选条件为空或不受支持。

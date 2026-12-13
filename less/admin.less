@@ -1,0 +1,88 @@
+/*
+ * This file is part of huoxin/money-reward.
+ *
+ * Copyright (c) 2026 huoxin.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
+.SendMoneyModal-groups {
+  .Checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+}
+
+.SendMoneyModal-searchResults {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--control-bg);
+  border-radius: var(--border-radius);
+  max-height: 180px;
+  overflow-y: auto;
+
+  li + li {
+    border-top: 1px solid var(--control-bg);
+  }
+
+  .Button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border-radius: 0;
+    background: var(--body-bg);
+  }
+
+  .Avatar {
+    --size: 20px;
+  }
+}
+
+.SendMoneyModal-userChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.SendMoneyModal-userChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--border-radius);
+  background: var(--control-bg);
+  font-size: 13px;
+
+  .Avatar {
+    --size: 18px;
+  }
+
+  .Button {
+    padding: 0 2px;
+  }
+}
+
+.SendMoneyModal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.SendMoneyModal-filterChip {
+  font-size: 12px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.SendMoneyModal-filterHint {
+  color: var(--muted-color);
+}
