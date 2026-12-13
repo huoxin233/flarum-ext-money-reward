@@ -8,8 +8,8 @@
  * file that was distributed with this source code.
  */
 
-import app from 'flarum/forum/app';
 import Component, { ComponentAttrs } from 'flarum/common/Component';
+import formatMoney from '../utils/formatMoney';
 
 interface MoneyFormatAttrs extends ComponentAttrs {
   money: number | string;
@@ -17,11 +17,6 @@ interface MoneyFormatAttrs extends ComponentAttrs {
 
 export default class FormattedMoney extends Component<MoneyFormatAttrs> {
   view() {
-    const moneyName =
-      app.forum.attribute<string>('huoxin-money-with-history.money_name') ||
-      app.forum.attribute<string>('antoinefr-money.moneyname') ||
-      '[money]';
-
-    return m('span', moneyName.replace('[money]', String(this.attrs.money)));
+    return m('span', formatMoney(this.attrs.money));
   }
 }

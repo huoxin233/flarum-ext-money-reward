@@ -10,6 +10,7 @@
 
 import app from 'flarum/forum/app';
 import Notification from 'flarum/forum/components/Notification';
+import formatMoney from '../utils/formatMoney';
 
 interface MoneyReceivedContent {
   amount: number;
@@ -32,13 +33,8 @@ export default class MoneyReceivedNotification extends Notification {
       return message;
     }
 
-    const moneyName =
-      app.forum.attribute<string>('huoxin-money-with-history.money_name') ||
-      app.forum.attribute<string>('antoinefr-money.moneyname') ||
-      '[money]';
-
     return app.translator.trans('huoxin-money-reward.forum.notification.moneyReceived', {
-      amount: moneyName.replace('[money]', String(amount)),
+      amount: formatMoney(amount),
     });
   }
 
