@@ -161,7 +161,7 @@ class CreateRewardController extends AbstractCreateController
             'required',
             'numeric',
             'gt:0',
-            'min:'.(max(0, (float) $this->settings->get('huoxin-money-reward.min'))),
+            'min:'.max(0, (float) $this->settings->get('huoxin-money-reward.min')),
             function ($attribute, $value, $fail) {
                 $maxDecimals = max(0, (int) $this->settings->get('huoxin-money-reward.decimals'));
                 // https://stackoverflow.com/a/60638478
