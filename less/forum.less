@@ -84,3 +84,11 @@
 .MoneyRewardHistoryPage-loadMore {
   margin-top: 15px;
 }
+
+@media @desktop-up {
+  // Prevent Bootstrap affix on .sideNav > ul from collapsing .sideNavContainer below
+  // viewport height and snapping scroll back to top when reward lists are short.
+  .MoneyRewardHistoryPage-content {
+    min-height: 100vh;
+  }
+}

@@ -73,14 +73,14 @@ export default class RewardHistoryPage extends UserPage {
 
   content() {
     if (this.loading) {
-      return LoadingIndicator.component();
+      return m('.MoneyRewardHistoryPage-content', LoadingIndicator.component());
     }
 
     if (this.rewards.length === 0) {
-      return m('.Placeholder', m('p', app.translator.trans('huoxin-money-reward.forum.profile.empty')));
+      return m('.MoneyRewardHistoryPage-content', m('.Placeholder', m('p', app.translator.trans('huoxin-money-reward.forum.profile.empty'))));
     }
 
-    return [
+    return m('.MoneyRewardHistoryPage-content', [
       m(
         'ul.MoneyRewardHistoryPage.MoneyRewardRecords',
         this.rewards.map((reward) => RewardRecord.component({ reward, showReceiver: true }))
@@ -98,6 +98,6 @@ export default class RewardHistoryPage extends UserPage {
             )
           )
         : null,
-    ];
+    ]);
   }
 }
