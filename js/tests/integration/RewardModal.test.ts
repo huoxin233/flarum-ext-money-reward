@@ -7,10 +7,10 @@ describe('RewardModal', () => {
   beforeEach(() => {
     app.forum.__setAttributes({
       apiUrl: '/api',
-      huoxinMoneyRewardPreselection: ['5', '10'],
-      huoxinMoneyRewardCustomAmounts: true,
-      huoxinMoneyRewardCustomAmountsMin: 1,
-      huoxinMoneyRewardCustomAmountsDecimals: 2,
+      moneyRewardPreselection: ['5', '10'],
+      moneyRewardCustomAmounts: true,
+      moneyRewardCustomAmountsMin: 1,
+      moneyRewardCustomAmountsDecimals: 2,
     });
     (app.request as jest.Mock).mockReset();
     (app.request as jest.Mock).mockResolvedValue({ data: { type: 'money-reward', id: '1' } });

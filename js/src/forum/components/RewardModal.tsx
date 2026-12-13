@@ -35,9 +35,9 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
   oninit(vnode: Mithril.Vnode<RewardModalAttrs, this>) {
     super.oninit(vnode);
 
-    this.createMoney = !!(app.forum.attribute('huoxinMoneyRewardCreateMoney') && app.forum.attribute('huoxinMoneyRewardCreateMoneyByDefault'));
+    this.createMoney = !!(app.forum.attribute('moneyRewardCreateMoney') && app.forum.attribute('moneyRewardCreateMoneyByDefault'));
 
-    if ((app.forum.attribute<string[]>('huoxinMoneyRewardPreselection') || []).length === 0) {
+    if ((app.forum.attribute<string[]>('moneyRewardPreselection') || []).length === 0) {
       this.customAmount = true;
     }
   }
@@ -51,8 +51,8 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
   }
 
   content() {
-    const preselection = app.forum.attribute<string[]>('huoxinMoneyRewardPreselection') || [];
-    const canCreateMoney = !!app.forum.attribute('huoxinMoneyRewardCreateMoney');
+    const preselection = app.forum.attribute<string[]>('moneyRewardPreselection') || [];
+    const canCreateMoney = !!app.forum.attribute('moneyRewardCreateMoney');
     const postUser = this.attrs.post.user() || null;
 
     return (
@@ -86,7 +86,7 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
                     </Button>
                   );
                 })}
-                {app.forum.attribute('huoxinMoneyRewardCustomAmounts') && (
+                {app.forum.attribute('moneyRewardCustomAmounts') && (
                   <Button
                     type="button"
                     className={this.customAmount ? 'Button Button--primary' : 'Button'}
@@ -113,9 +113,9 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
                 oninput={(event: Event) => {
                   this.customAmountValue = (event.target as HTMLInputElement).value;
                 }}
-                min={app.forum.attribute('huoxinMoneyRewardCustomAmountsMin')}
-                max={app.forum.attribute('huoxinMoneyRewardCustomAmountsMax') || undefined}
-                step={1 / Math.pow(10, app.forum.attribute<number>('huoxinMoneyRewardCustomAmountsDecimals') || 0)}
+                min={app.forum.attribute('moneyRewardCustomAmountsMin')}
+                max={app.forum.attribute('moneyRewardCustomAmountsMax') || undefined}
+                step={1 / Math.pow(10, app.forum.attribute<number>('moneyRewardCustomAmountsDecimals') || 0)}
               />
             </div>
           )}
@@ -173,9 +173,7 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
     if (!this.loading) {
       this.loading = true;
 
-      const rawAmount = this.customAmount
-        ? this.customAmountValue
-        : app.forum.attribute<string[]>('huoxinMoneyRewardPreselection')[this.preselectAmount];
+      const rawAmount = this.customAmount ? this.customAmountValue : app.forum.attribute<string[]>('moneyRewardPreselection')[this.preselectAmount];
 
       app
         .request<ApiPayloadSingle>({
@@ -187,7 +185,7 @@ export default class RewardModal extends FormModal<RewardModalAttrs> {
               type: 'money-reward',
               attributes: {
                 amount: parseFloat(String(rawAmount || '0')),
-                createMoney: !!app.forum.attribute('huoxinMoneyRewardCreateMoney') && this.createMoney,
+                createMoney: !!app.forum.attribute('moneyRewardCreateMoney') && this.createMoney,
                 comment: this.comment || null,
               },
               relationships: {

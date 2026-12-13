@@ -53,22 +53,22 @@ return [
 
     (new Extend\ApiResource(ForumResource::class))
         ->fields(fn () => [
-            Schema\Arr::make('huoxinMoneyRewardPreselection')
+            Schema\Arr::make('moneyRewardPreselection')
                 ->get(fn (): array => RewardConfig::preselection(resolve(SettingsRepositoryInterface::class))),
-            Schema\Boolean::make('huoxinMoneyRewardCustomAmounts')
+            Schema\Boolean::make('moneyRewardCustomAmounts')
                 ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
                 ->get(fn (): bool => true),
-            Schema\Number::make('huoxinMoneyRewardCustomAmountsMin')
+            Schema\Number::make('moneyRewardCustomAmountsMin')
                 ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
                 ->get(fn (): float => max(0, (float) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.min'))),
-            Schema\Number::make('huoxinMoneyRewardCustomAmountsMax')
+            Schema\Number::make('moneyRewardCustomAmountsMax')
                 ->nullable()
                 ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
                 ->get(fn (): ?float => ((float) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.max')) ?: null),
-            Schema\Integer::make('huoxinMoneyRewardCustomAmountsDecimals')
+            Schema\Integer::make('moneyRewardCustomAmountsDecimals')
                 ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.customAmounts'))
                 ->get(fn (): int => max(0, (int) resolve(SettingsRepositoryInterface::class)->get('huoxin-money-reward.decimals'))),
-            Schema\Boolean::make('huoxinMoneyRewardCreateMoney')
+            Schema\Boolean::make('moneyRewardCreateMoney')
                 ->visible(fn (mixed $forum, Context $context): bool => $context->getActor()->hasPermission('huoxin-money-reward.createMoney'))
                 ->get(fn (): bool => true),
         ]),
@@ -119,7 +119,7 @@ return [
         ->hasMany('moneyRewards', Reward::class, 'post_id'),
 
     (new Extend\Settings())
-        ->serializeToForum('huoxinMoneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval')
+        ->serializeToForum('moneyRewardCreateMoneyByDefault', 'huoxin-money-reward.create_money_by_default', 'boolval')
         ->default('huoxin-money-reward.create_money_by_default', false)
         ->default('huoxin-money-reward.reward_private_posts', false)
         ->default('huoxin-money-reward.preselection', '')
