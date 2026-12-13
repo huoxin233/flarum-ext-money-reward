@@ -44,6 +44,8 @@ huoxin-money-reward:
     profile:
       nav: 打赏
       title: 打赏
+      empty: 暂无打赏记录。
+      loadMore: 加载更多
     money-history:
       sent: "打赏了 {receiverUsername} 的<postLink>#{postNumber} 帖</postLink>"
       received: "收到了 {giverUsername} 对<postLink>#{postNumber} 帖</postLink>的打赏"

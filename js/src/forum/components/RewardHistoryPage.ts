@@ -11,6 +11,7 @@
 import type Mithril from 'mithril';
 import app from 'flarum/forum/app';
 import UserPage from 'flarum/forum/components/UserPage';
+import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import { ApiPayloadPlural } from 'flarum/common/Store';
@@ -21,6 +22,8 @@ import RewardRecord from './RewardRecord';
 
 export default class RewardHistoryPage extends UserPage {
   loading: boolean = true;
+  loadingMore: boolean = false;
+  moreResults: boolean = false;
   rewards: Reward[] = [];
 
   oninit(vnode: Mithril.Vnode<ComponentAttrs, this>) {
@@ -37,19 +40,33 @@ export default class RewardHistoryPage extends UserPage {
     this.loadRewards();
   }
 
-  loadRewards() {
+  loadRewards(offset: number = 0) {
+    if (offset === 0) {
+      this.loading = true;
+      this.rewards = [];
+    } else {
+      this.loadingMore = true;
+    }
+
     app
       .request<ApiPayloadPlural>({
         method: 'GET',
         url: app.forum.attribute('apiUrl') + '/users/' + this.user!.id() + '/money-rewards',
+        params: {
+          page: { offset },
+        },
       })
       .then((payload) => {
-        this.rewards = app.store.pushPayload<Reward[]>(payload);
+        const results = app.store.pushPayload<Reward[]>(payload);
+        this.rewards = offset === 0 ? results : [...this.rewards, ...results];
+        this.moreResults = !!payload.links?.next;
         this.loading = false;
+        this.loadingMore = false;
         m.redraw();
       })
       .catch(() => {
         this.loading = false;
+        this.loadingMore = false;
         m.redraw();
       });
   }
@@ -59,8 +76,28 @@ export default class RewardHistoryPage extends UserPage {
       return LoadingIndicator.component();
     }
 
-    return m('ul.MoneyRewardHistoryPage.MoneyRewardRecords', [
-      this.rewards.map((reward) => RewardRecord.component({ reward, showReceiver: true })),
-    ]);
+    if (this.rewards.length === 0) {
+      return m('.Placeholder', m('p', app.translator.trans('huoxin-money-reward.forum.profile.empty')));
+    }
+
+    return [
+      m(
+        'ul.MoneyRewardHistoryPage.MoneyRewardRecords',
+        this.rewards.map((reward) => RewardRecord.component({ reward, showReceiver: true }))
+      ),
+      this.moreResults
+        ? m(
+            '.MoneyRewardHistoryPage-loadMore',
+            Button.component(
+              {
+                className: 'Button',
+                loading: this.loadingMore,
+                onclick: () => this.loadRewards(this.rewards.length),
+              },
+              app.translator.trans('huoxin-money-reward.forum.profile.loadMore')
+            )
+          )
+        : null,
+    ];
   }
 }

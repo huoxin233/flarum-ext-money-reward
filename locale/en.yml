@@ -44,6 +44,8 @@ huoxin-money-reward:
     profile:
       nav: Rewards
       title: Rewards
+      empty: No rewards found.
+      loadMore: Load More
     money-history:
       sent: "Rewarded {receiverUsername} on <postLink>post #{postNumber}</postLink>"
       received: "Received a reward from {giverUsername} on <postLink>post #{postNumber}</postLink>"
