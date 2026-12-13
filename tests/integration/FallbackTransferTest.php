@@ -13,6 +13,8 @@ namespace Huoxin\MoneyReward\Tests\integration;
 
 use Carbon\Carbon;
 use Exception;
+use Flarum\Discussion\Discussion;
+use Flarum\Post\Post;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
@@ -20,6 +22,7 @@ use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 use Huoxin\MoneyReward\Model\Reward;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Schema\Blueprint;
+use PHPUnit\Framework\Attributes\Test;
 
 class FallbackTransferTest extends TestCase
 {
@@ -37,14 +40,14 @@ class FallbackTransferTest extends TestCase
         $now = Carbon::now()->toDateTimeString();
 
         $this->prepareDatabase([
-            'users' => [
+            User::class => [
                 $this->normalUser(),
                 ['id' => 3, 'username' => 'recipient', 'email' => 'recipient@machine.local', 'is_email_confirmed' => 1],
             ],
-            'discussions' => [
+            Discussion::class => [
                 ['id' => 1, 'title' => 'Fallback Topic', 'user_id' => 3, 'comment_count' => 1, 'is_private' => 0, 'created_at' => $now],
             ],
-            'posts' => [
+            Post::class => [
                 ['id' => 1, 'discussion_id' => 1, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Fallback post</p></t>', 'number' => 1, 'created_at' => $now],
             ],
             'group_permission' => [
@@ -109,7 +112,7 @@ class FallbackTransferTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function post_reward_falls_back_to_direct_balance_updates_without_money_with_history(): void
     {
         $response = $this->send(
@@ -133,7 +136,7 @@ class FallbackTransferTest extends TestCase
         $this->assertSame(1, Reward::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function bulk_send_falls_back_to_direct_balance_updates_without_money_with_history(): void
     {
         $response = $this->send(

@@ -13,6 +13,7 @@ namespace Huoxin\MoneyReward\Tests\unit;
 
 use Flarum\Settings\SettingsRepositoryInterface;
 use Huoxin\MoneyReward\Support\RewardConfig;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class RewardConfigTest extends TestCase
@@ -44,7 +45,7 @@ class RewardConfigTest extends TestCase
         };
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_empty_array_when_preselection_is_blank(): void
     {
         $this->assertSame([], RewardConfig::preselection($this->makeSettings(null)));
@@ -52,7 +53,7 @@ class RewardConfigTest extends TestCase
         $this->assertSame([], RewardConfig::preselection($this->makeSettings(' , , ')));
     }
 
-    /** @test */
+    #[Test]
     public function it_trims_and_filters_positive_numeric_preselections(): void
     {
         $settings = $this->makeSettings(' 5, 10, 0, -3, abc, 2.5 , ');

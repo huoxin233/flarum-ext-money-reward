@@ -15,13 +15,17 @@ use Carbon\Carbon;
 use Flarum\Audit\AuditLog;
 use Flarum\Discussion\Discussion;
 use Flarum\Extend\ModelVisibility;
+use Flarum\Group\Group;
+use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\Tags\Tag;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use Huoxin\MoneyReward\Model\Reward;
 use Huoxin\MoneyWithHistory\Model\UserMoneyHistory;
 use Illuminate\Database\Eloquent\Builder;
+use PHPUnit\Framework\Attributes\Test;
 
 class PostRewardTest extends TestCase
 {
@@ -48,22 +52,22 @@ class PostRewardTest extends TestCase
         $now = Carbon::now()->toDateTimeString();
 
         $this->prepareDatabase([
-            'users' => [
+            User::class => [
                 $this->normalUser(),
                 ['id' => 3, 'username' => 'recipient', 'email' => 'recipient@machine.local', 'is_email_confirmed' => 1, 'money' => 10],
                 ['id' => 4, 'username' => 'minter', 'email' => 'minter@machine.local', 'is_email_confirmed' => 1, 'money' => 25],
             ],
-            'groups' => [
+            Group::class => [
                 ['id' => 10, 'name_singular' => 'Minter', 'name_plural' => 'Minters', 'color' => '#000', 'icon' => 'fas fa-coins'],
             ],
             'group_user' => [
                 ['user_id' => 4, 'group_id' => 10],
             ],
-            'tags' => [
+            Tag::class => [
                 ['id' => 1, 'name' => 'General', 'slug' => 'general', 'is_restricted' => 0],
                 ['id' => 2, 'name' => 'Restricted', 'slug' => 'restricted', 'is_restricted' => 1],
             ],
-            'discussions' => [
+            Discussion::class => [
                 ['id' => 1, 'title' => 'Public Topic', 'user_id' => 3, 'comment_count' => 2, 'is_private' => 0, 'created_at' => $now],
                 ['id' => 2, 'title' => 'Private Topic', 'user_id' => 3, 'comment_count' => 1, 'is_private' => 1, 'created_at' => $now],
                 ['id' => 3, 'title' => 'Restricted Tag Topic', 'user_id' => 3, 'comment_count' => 1, 'is_private' => 0, 'created_at' => $now],
@@ -72,7 +76,7 @@ class PostRewardTest extends TestCase
                 ['discussion_id' => 1, 'tag_id' => 1],
                 ['discussion_id' => 3, 'tag_id' => 2],
             ],
-            'posts' => [
+            Post::class => [
                 ['id' => 1, 'discussion_id' => 1, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Public post</p></t>', 'number' => 1, 'created_at' => $now],
                 ['id' => 2, 'discussion_id' => 1, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Hidden post</p></t>', 'number' => 2, 'hidden_at' => $now, 'created_at' => $now],
                 ['id' => 3, 'discussion_id' => 2, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Private post</p></t>', 'number' => 1, 'created_at' => $now],
@@ -97,7 +101,7 @@ class PostRewardTest extends TestCase
         User::query()->where('id', 2)->update(['money' => 50]);
     }
 
-    /** @test */
+    #[Test]
     public function normal_user_can_reward_public_post_with_preselection_without_audit_bloat(): void
     {
         $response = $this->send(
@@ -140,7 +144,7 @@ class PostRewardTest extends TestCase
         $this->assertEquals(10.0, (float) $receivedHistory->balance_delta);
     }
 
-    /** @test */
+    #[Test]
     public function zero_amount_returns_validation_error(): void
     {
         $response = $this->send(
@@ -159,7 +163,7 @@ class PostRewardTest extends TestCase
         $this->assertSame(422, $response->getStatusCode());
     }
 
-    /** @test */
+    #[Test]
     public function staff_with_create_money_can_mint_reward_and_log_audit(): void
     {
         $response = $this->send(
@@ -196,7 +200,7 @@ class PostRewardTest extends TestCase
         $this->assertEquals(5.0, (float) $mintedHistory->balance_delta);
     }
 
-    /** @test */
+    #[Test]
     public function private_hidden_own_and_unpermitted_tag_posts_cannot_be_rewarded(): void
     {
         $payload = ['json' => ['data' => ['attributes' => ['amount' => 5]]]];

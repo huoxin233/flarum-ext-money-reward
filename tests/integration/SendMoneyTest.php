@@ -19,6 +19,7 @@ use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 use Huoxin\MoneyWithHistory\Model\UserMoneyHistory;
+use PHPUnit\Framework\Attributes\Test;
 
 class SendMoneyTest extends TestCase
 {
@@ -34,7 +35,7 @@ class SendMoneyTest extends TestCase
         $this->extension('huoxin-money-reward');
 
         $this->prepareDatabase([
-            'users' => [
+            User::class => [
                 $this->normalUser(),
                 [
                     'id' => 3,
@@ -63,7 +64,7 @@ class SendMoneyTest extends TestCase
         User::query()->whereIn('id', [1, 3, 4])->update(['money' => 0]);
     }
 
-    /** @test */
+    #[Test]
     public function non_admin_cannot_send_money_to_all(): void
     {
         $response = $this->send(
@@ -76,7 +77,7 @@ class SendMoneyTest extends TestCase
         $this->assertSame(403, $response->getStatusCode());
     }
 
-    /** @test */
+    #[Test]
     public function dry_run_counts_matching_users_without_mutating_state(): void
     {
         $response = $this->send(
@@ -100,7 +101,7 @@ class SendMoneyTest extends TestCase
         $this->assertSame(0, AuditLog::query()->where('action', 'money_reward.bulk_sent')->count());
     }
 
-    /** @test */
+    #[Test]
     public function invalid_last_activity_date_returns_422(): void
     {
         $response = $this->send(
@@ -116,7 +117,7 @@ class SendMoneyTest extends TestCase
         $this->assertSame(422, $response->getStatusCode());
     }
 
-    /** @test */
+    #[Test]
     public function bulk_send_distributes_money_sends_notifications_and_logs_audit(): void
     {
         $response = $this->send(

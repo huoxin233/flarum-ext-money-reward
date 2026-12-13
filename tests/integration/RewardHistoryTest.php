@@ -12,8 +12,14 @@
 namespace Huoxin\MoneyReward\Tests\integration;
 
 use Carbon\Carbon;
+use Flarum\Discussion\Discussion;
+use Flarum\Group\Group;
+use Flarum\Post\Post;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
+use Flarum\User\User;
+use Huoxin\MoneyReward\Model\Reward;
+use PHPUnit\Framework\Attributes\Test;
 
 class RewardHistoryTest extends TestCase
 {
@@ -29,12 +35,12 @@ class RewardHistoryTest extends TestCase
         $now = Carbon::now();
 
         $this->prepareDatabase([
-            'users' => [
+            User::class => [
                 $this->normalUser(),
                 ['id' => 3, 'username' => 'receiver', 'email' => 'receiver@machine.local', 'is_email_confirmed' => 1, 'money' => 0],
                 ['id' => 4, 'username' => 'auditor', 'email' => 'auditor@machine.local', 'is_email_confirmed' => 1, 'money' => 0],
             ],
-            'groups' => [
+            Group::class => [
                 ['id' => 10, 'name_singular' => 'Auditor', 'name_plural' => 'Auditors', 'color' => '#000', 'icon' => 'fas fa-shield-alt'],
             ],
             'group_user' => [
@@ -44,15 +50,15 @@ class RewardHistoryTest extends TestCase
                 ['group_id' => 3, 'permission' => 'huoxin-money-reward.seeMoneyRewardHistory'],
                 ['group_id' => 10, 'permission' => 'huoxin-money-reward.auditPrivateRewards'],
             ],
-            'discussions' => [
+            Discussion::class => [
                 ['id' => 1, 'title' => 'Public Discussion', 'user_id' => 3, 'comment_count' => 1, 'is_private' => 0, 'created_at' => $now->toDateTimeString()],
                 ['id' => 2, 'title' => 'Secret Discussion Title', 'user_id' => 3, 'comment_count' => 1, 'is_private' => 1, 'created_at' => $now->toDateTimeString()],
             ],
-            'posts' => [
+            Post::class => [
                 ['id' => 1, 'discussion_id' => 1, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Public text</p></t>', 'number' => 1, 'created_at' => $now->toDateTimeString()],
                 ['id' => 2, 'discussion_id' => 2, 'user_id' => 3, 'type' => 'comment', 'content' => '<t><p>Top secret body</p></t>', 'number' => 1, 'created_at' => $now->toDateTimeString()],
             ],
-            'huoxin_money_rewards' => [
+            Reward::class => [
                 ['id' => 1, 'post_id' => 1, 'giver_user_id' => 1, 'receiver_user_id' => 3, 'amount' => 10, 'new_money' => 0, 'comment' => 'Public comment', 'created_at' => $now->copy()->subMinutes(2)->toDateTimeString(), 'updated_at' => $now->copy()->subMinutes(2)->toDateTimeString()],
                 ['id' => 2, 'post_id' => 2, 'giver_user_id' => 1, 'receiver_user_id' => 3, 'amount' => 25, 'new_money' => 0, 'comment' => 'Secret comment', 'created_at' => $now->copy()->subMinute()->toDateTimeString(), 'updated_at' => $now->copy()->subMinute()->toDateTimeString()],
             ],
@@ -61,7 +67,7 @@ class RewardHistoryTest extends TestCase
         $this->app();
     }
 
-    /** @test */
+    #[Test]
     public function non_auditor_sees_redacted_placeholder_without_private_post_content_or_title(): void
     {
         $response = $this->send(
@@ -88,7 +94,7 @@ class RewardHistoryTest extends TestCase
         $this->assertSame('Public comment', $payload['data'][1]['attributes']['comment']);
     }
 
-    /** @test */
+    #[Test]
     public function auditor_can_view_private_post_details_for_audit(): void
     {
         $response = $this->send(
@@ -107,7 +113,7 @@ class RewardHistoryTest extends TestCase
         $this->assertFalse($payload['data'][0]['attributes']['postRedacted']);
     }
 
-    /** @test */
+    #[Test]
     public function reward_history_supports_pagination(): void
     {
         $page1 = json_decode((string) $this->send(

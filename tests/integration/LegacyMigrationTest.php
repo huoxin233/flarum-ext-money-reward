@@ -16,6 +16,7 @@ use Exception;
 use Flarum\Testing\integration\TestCase;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Schema\Blueprint;
+use PHPUnit\Framework\Attributes\Test;
 
 class LegacyMigrationTest extends TestCase
 {
@@ -62,7 +63,7 @@ class LegacyMigrationTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function it_migrates_legacy_tables_settings_and_permissions_without_data_loss(): void
     {
         /** @var ConnectionInterface $connection */
