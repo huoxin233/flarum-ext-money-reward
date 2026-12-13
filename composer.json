@@ -101,6 +101,9 @@
     "require-dev": {
         "flarum/testing": "^1.0.0",
         "flarum/phpstan": "^1.0",
-        "flarum/audit": "^1.8"
+        "flarum/audit": "^1.8",
+        "flarum/tags": "^1.8",
+        "flarum/suspend": "^1.8",
+        "huoxin/money-with-history": "*"
     }
 }
