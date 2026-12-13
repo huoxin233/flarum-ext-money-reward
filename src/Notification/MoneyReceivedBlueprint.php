@@ -12,10 +12,11 @@
 
 namespace Huoxin\MoneyReward\Notification;
 
+use Flarum\Notification\AlertableInterface;
 use Flarum\Notification\Blueprint\BlueprintInterface;
 use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 
-class MoneyReceivedBlueprint implements BlueprintInterface
+class MoneyReceivedBlueprint implements BlueprintInterface, AlertableInterface
 {
     public function __construct(
         protected MoneyToAllRecord $record,
@@ -24,17 +25,17 @@ class MoneyReceivedBlueprint implements BlueprintInterface
     ) {
     }
 
-    public function getFromUser()
+    public function getFromUser(): ?\Flarum\User\User
     {
         return null;
     }
 
-    public function getSubject()
+    public function getSubject(): ?\Flarum\Database\AbstractModel
     {
         return $this->record;
     }
 
-    public function getData()
+    public function getData(): mixed
     {
         return [
             'amount' => $this->amount,
@@ -42,12 +43,12 @@ class MoneyReceivedBlueprint implements BlueprintInterface
         ];
     }
 
-    public static function getType()
+    public static function getType(): string
     {
         return 'moneyToAll';
     }
 
-    public static function getSubjectModel()
+    public static function getSubjectModel(): string
     {
         return MoneyToAllRecord::class;
     }

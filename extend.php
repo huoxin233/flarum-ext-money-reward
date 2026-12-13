@@ -84,7 +84,7 @@ return [
         ->default('huoxin-money-reward.decimals', 0),
 
     (new Extend\Notification())
-        ->type(MoneyReceivedBlueprint::class, MoneyToAllRecordSerializer::class, ['alert']),
+        ->type(MoneyReceivedBlueprint::class, ['alert']),
 
     (new Extend\Conditional())
         ->whenExtensionEnabled('flarum-audit', function (): array {
