@@ -17,9 +17,11 @@ use Flarum\Extension\ExtensionManager;
 use Flarum\Http\RequestUtil;
 use Flarum\Notification\NotificationSyncer;
 use Flarum\User\User;
+use Huoxin\MoneyReward\Event\BulkMoneySent;
 use Huoxin\MoneyReward\Model\MoneyToAllRecord;
 use Huoxin\MoneyReward\Notification\MoneyReceivedBlueprint;
 use Huoxin\MoneyReward\Service\MoneyTransferService;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -34,7 +36,8 @@ class SendMoneyController implements RequestHandlerInterface
         protected MoneyTransferService $transfers,
         protected NotificationSyncer $notifications,
         protected Factory $validation,
-        protected ExtensionManager $extensions
+        protected ExtensionManager $extensions,
+        protected Dispatcher $events
     ) {
     }
 
@@ -44,6 +47,7 @@ class SendMoneyController implements RequestHandlerInterface
         $actor->assertAdmin();
 
         $dryRun = (bool) Arr::get($request->getParsedBody(), 'dryRun');
+        $suspended = (bool) Arr::get($request->getParsedBody(), 'suspended');
         $lastActivity = (string) Arr::get($request->getParsedBody(), 'lastActivity');
 
         $this->validation->make([
@@ -54,7 +58,7 @@ class SendMoneyController implements RequestHandlerInterface
 
         $query = User::query();
 
-        if (! Arr::get($request->getParsedBody(), 'suspended') && $this->extensions->isEnabled('flarum-suspend')) {
+        if (! $suspended && $this->extensions->isEnabled('flarum-suspend')) {
             $query->where(function (Builder $builder) {
                 $builder->whereNull('suspended_until')
                     ->orWhere('suspended_until', '<', Carbon::now());
@@ -88,9 +92,10 @@ class SendMoneyController implements RequestHandlerInterface
         $record->save();
 
         $recipients = [];
+        $sentCount = 0;
 
-        $query->orderBy('id')->chunkById(200, function ($users) use ($actor, $amount, $notify, &$recipients): void {
-            $this->transfers->grantBulkMoney($users->all(), $amount, $actor);
+        $query->orderBy('id')->chunkById(200, function ($users) use ($actor, $amount, $notify, &$recipients, &$sentCount): void {
+            $sentCount += $this->transfers->grantBulkMoney($users->all(), $amount, $actor);
 
             if ($notify) {
                 foreach ($users as $user) {
@@ -102,6 +107,16 @@ class SendMoneyController implements RequestHandlerInterface
         if ($notify) {
             $this->notifications->sync(new MoneyReceivedBlueprint($record, $amount, $message), $recipients);
         }
+
+        $this->events->dispatch(new BulkMoneySent(
+            $record,
+            $actor,
+            $amount,
+            $sentCount,
+            $notify,
+            $suspended,
+            $lastActivity ?: null
+        ));
 
         return new JsonResponse([
             'userMatchCount' => $count,

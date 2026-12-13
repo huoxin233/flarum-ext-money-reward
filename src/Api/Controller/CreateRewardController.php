@@ -20,9 +20,11 @@ use Flarum\Locale\Translator;
 use Flarum\Post\PostRepository;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use Huoxin\MoneyReward\Event\PostRewarded;
 use Huoxin\MoneyReward\Model\Reward;
 use Huoxin\MoneyReward\Service\MoneyTransferService;
 use Huoxin\MoneyReward\Support\RewardConfig;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
@@ -46,7 +48,8 @@ class CreateRewardController extends AbstractCreateController
         protected PostRepository $repository,
         protected Factory $validation,
         protected Translator $translator,
-        protected MoneyTransferService $transfers
+        protected MoneyTransferService $transfers,
+        protected Dispatcher $events
     ) {
     }
 
@@ -85,6 +88,9 @@ class CreateRewardController extends AbstractCreateController
             ]);
         }
 
+        /** @var Reward|null $createdReward */
+        $createdReward = null;
+
         $transferred = $this->transfers->transferPostReward(
             $actor,
             $recipient,
@@ -97,7 +103,7 @@ class CreateRewardController extends AbstractCreateController
                 'giverUsername' => (string) $actor->username,
                 'receiverUsername' => (string) ($recipient?->username ?? ''),
             ],
-            function (?User $lockedActor, User $lockedRecipient) use ($post, $actor, $amount, $createMoney, $comment): void {
+            function (?User $lockedActor, User $lockedRecipient) use ($post, $actor, $amount, $createMoney, $comment, &$createdReward): void {
                 $reward = new Reward();
                 $reward->post()->associate($post);
                 $reward->giver()->associate($lockedActor ?? $actor);
@@ -106,6 +112,8 @@ class CreateRewardController extends AbstractCreateController
                 $reward->new_money = $createMoney;
                 $reward->comment = $comment;
                 $reward->save();
+
+                $createdReward = $reward;
             }
         );
 
@@ -113,6 +121,17 @@ class CreateRewardController extends AbstractCreateController
             throw new ValidationException([
                 'amount' => $this->translator->trans('huoxin-money-reward.api.error.notEnoughFunds'),
             ]);
+        }
+
+        if ($createdReward instanceof Reward) {
+            $this->events->dispatch(new PostRewarded(
+                $createdReward,
+                $post,
+                $actor,
+                $recipient,
+                $amount,
+                $createMoney
+            ));
         }
 
         return $post;
