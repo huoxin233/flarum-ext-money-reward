@@ -45,7 +45,13 @@
                 "name": "fas fa-money-bill",
                 "color": "#fff",
                 "backgroundColor": "#684ba6"
-            }
+            },
+            "database-support": [
+                "mysql",
+                "mariadb",
+                "pgsql",
+                "sqlite"
+            ]
         },
         "flarum-cli": {
             "modules": {
