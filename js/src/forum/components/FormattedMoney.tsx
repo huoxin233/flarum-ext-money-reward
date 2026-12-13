@@ -17,6 +17,6 @@ interface MoneyFormatAttrs extends ComponentAttrs {
 
 export default class FormattedMoney extends Component<MoneyFormatAttrs> {
   view() {
-    return m('span', formatMoney(this.attrs.money));
+    return <span>{formatMoney(this.attrs.money)}</span>;
   }
 }

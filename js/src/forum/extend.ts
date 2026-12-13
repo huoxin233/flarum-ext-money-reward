@@ -9,6 +9,7 @@
 
 import Extend from 'flarum/common/extenders';
 import Post from 'flarum/common/models/Post';
+import UserPageResolver from 'flarum/forum/resolvers/UserPageResolver';
 import Reward from './models/Reward';
 import MoneyToAllRecord from './models/MoneyToAllRecord';
 import RewardHistoryPage from './components/RewardHistoryPage';
@@ -18,7 +19,7 @@ const extenders = [
 
   new Extend.Model(Post).hasMany<Reward>('moneyRewards'),
 
-  new Extend.Routes().add('userMoneyRewardHistory', '/u/:username/money-reward', RewardHistoryPage),
+  new Extend.Routes().add('userMoneyRewardHistory', '/u/:username/money-reward', RewardHistoryPage, UserPageResolver),
 ];
 
 export default extenders;

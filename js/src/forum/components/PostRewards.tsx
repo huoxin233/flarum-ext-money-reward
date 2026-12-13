@@ -25,12 +25,15 @@ export default class PostRewards extends Component<PostRewardsAttrs> {
       return null;
     }
 
-    return m('.PostMoneyRewards', [
-      m('h4', app.translator.trans('huoxin-money-reward.forum.post.section')),
-      m(
-        'ul.MoneyRewardRecords',
-        rewards.map((reward) => RewardRecord.component({ reward }))
-      ),
-    ]);
+    return (
+      <div className="PostMoneyRewards">
+        <h4>{app.translator.trans('huoxin-money-reward.forum.post.section')}</h4>
+        <ul className="MoneyRewardRecords">
+          {rewards.map((reward) => (
+            <RewardRecord reward={reward} />
+          ))}
+        </ul>
+      </div>
+    );
   }
 }
