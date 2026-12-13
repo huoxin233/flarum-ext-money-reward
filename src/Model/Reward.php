@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Flarum\Database\AbstractModel;
 use Flarum\Post\Post;
 use Flarum\User\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -31,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Reward extends AbstractModel
 {
+    use HasFactory;
+
     protected $table = 'huoxin_money_rewards';
 
     public $timestamps = true;

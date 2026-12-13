@@ -15,6 +15,7 @@ namespace Huoxin\MoneyReward\Model;
 use Carbon\Carbon;
 use Flarum\Database\AbstractModel;
 use Flarum\User\User;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MoneyToAllRecord extends AbstractModel
 {
+    use HasFactory;
+
     protected $table = 'huoxin_money_to_all';
 
     public $timestamps = true;
