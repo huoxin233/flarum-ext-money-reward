@@ -68,7 +68,7 @@ class SendMoneyController implements RequestHandlerInterface
 
         $rules = [
             'lastActivity' => 'nullable|date',
-            'targetType' => 'required|string|in:all,groups,users,filter',
+            'targetType' => 'required|string|in:all,recipients,groups,users,filter',
             'groupIds' => ! $dryRun && $targetType === 'groups' ? 'required|array|min:1' : 'array',
             'groupIds.*' => 'integer|min:1|not_in:'.Group::GUEST_ID,
             'userIds' => ! $dryRun && $targetType === 'users' ? 'required|array|min:1' : 'array',
@@ -87,7 +87,8 @@ class SendMoneyController implements RequestHandlerInterface
         if (
             $dryRun
             && (
-                ($targetType === 'groups' && $groupIds === [])
+                ($targetType === 'recipients' && $groupIds === [] && $userIds === [])
+                || ($targetType === 'groups' && $groupIds === [])
                 || ($targetType === 'users' && $userIds === [])
                 || ($targetType === 'filter' && $filter === [])
             )
@@ -97,9 +98,29 @@ class SendMoneyController implements RequestHandlerInterface
             ]);
         }
 
+        if ($targetType === 'recipients' && ! $dryRun && $groupIds === [] && $userIds === []) {
+            throw new ValidationException([
+                'recipients' => $this->translator->trans('huoxin-money-reward.api.error.noRecipients'),
+            ]);
+        }
+
         $query = User::query();
 
-        if ($targetType === 'groups') {
+        if ($targetType === 'recipients') {
+            if (! in_array(Group::MEMBER_ID, $groupIds, true)) {
+                $query->where(function (Builder $sub) use ($groupIds, $userIds): void {
+                    if ($groupIds !== []) {
+                        $sub->orWhereHas('groups', function (Builder $groupQuery) use ($groupIds): void {
+                            $groupQuery->whereIn('groups.id', $groupIds);
+                        });
+                    }
+
+                    if ($userIds !== []) {
+                        $sub->orWhereIn('users.id', $userIds);
+                    }
+                });
+            }
+        } elseif ($targetType === 'groups') {
             // Group::MEMBER_ID is implicit for every registered user in Flarum and not stored in group_user.
             if (! in_array(Group::MEMBER_ID, $groupIds, true)) {
                 $query->whereHas('groups', function (Builder $builder) use ($groupIds): void {
@@ -107,7 +128,7 @@ class SendMoneyController implements RequestHandlerInterface
                 });
             }
         } elseif ($targetType === 'users') {
-            $query->whereIn('id', $userIds);
+            $query->whereIn('users.id', $userIds);
         } elseif ($targetType === 'filter') {
             $query = $this->applyUserSearchFilter($query, $actor, $filter);
         }
@@ -171,8 +192,8 @@ class SendMoneyController implements RequestHandlerInterface
             $suspended,
             $lastActivity ?: null,
             $targetType,
-            $targetType === 'groups' ? $groupIds : [],
-            $targetType === 'users' ? $userIds : [],
+            in_array($targetType, ['recipients', 'groups'], true) ? $groupIds : [],
+            in_array($targetType, ['recipients', 'users'], true) ? $userIds : [],
             $targetType === 'filter' ? $filterQuery : ''
         ));
 

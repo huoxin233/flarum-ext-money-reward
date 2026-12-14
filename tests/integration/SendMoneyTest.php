@@ -283,5 +283,38 @@ class SendMoneyTest extends TestCase
         $this->assertNotNull($gambitAudit);
         $this->assertSame('filter', $gambitAudit->payload['target_type']);
         $this->assertSame('group:10', $gambitAudit->payload['filter_query']);
+
+        // Combined recipients union: VIP group (user 4) + specific user 2 without duplicating either
+        $combinedEmpty = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'recipients',
+                    'groupIds' => [],
+                    'userIds' => [],
+                    'amount' => 10,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(422, $combinedEmpty->getStatusCode());
+
+        $combinedResponse = $this->send(
+            $this->request('POST', '/api/money-reward/send-to-all', [
+                'authenticatedAs' => 1,
+                'json' => [
+                    'targetType' => 'recipients',
+                    'groupIds' => [10],
+                    'userIds' => [2, 4],
+                    'amount' => 5,
+                    'notify' => false,
+                    'dryRun' => false,
+                ],
+            ])
+        );
+        $this->assertSame(200, $combinedResponse->getStatusCode());
+        $this->assertSame(2, json_decode((string) $combinedResponse->getBody(), true)['userMatchCount']);
+        $this->assertEquals(40.0, (float) User::query()->findOrFail(2)->money);
+        $this->assertEquals(30.0, (float) User::query()->findOrFail(4)->money);
     }
 }
