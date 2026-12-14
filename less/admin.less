@@ -39,15 +39,24 @@
 
 .SendMoneyModal-fieldHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 7px;
+
+  label {
+    display: block;
+    margin: 0;
+    font-weight: bold;
+    color: var(--control-color);
+  }
 }
 
 .SendMoneyModal-modeToggle {
   padding: 0;
   font-size: 12px;
   font-weight: normal;
+  height: auto;
 }
 
 .SendMoneyModal-recipientPicker {
@@ -70,19 +79,51 @@
   }
 
   .Pill {
-    --pill-bg: var(--control-bg);
-    --pill-color: var(--control-color);
-  }
+    gap: 0;
+    background: var(--control-bg);
+    color: var(--control-color);
+    border-radius: var(--border-radius);
+    padding: 2px 6px;
+    font-size: 13px;
 
-  .Pill-content {
-    padding-top: 2px;
-    padding-bottom: 2px;
-  }
+    > * {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      line-height: 20px;
+    }
 
-  .Pill .Button {
-    padding-top: 2px;
-    padding-bottom: 2px;
+    .Pill-content {
+      gap: 5px;
+    }
+
+    .Badge {
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      font-size: 10px;
+    }
+
+    .Avatar {
+      --size: 18px;
+    }
+
+    .Button {
+      margin-inline-start: 4px;
+      padding: 0 2px;
+      color: var(--muted-color);
+
+      &:hover {
+        color: var(--text-color);
+      }
+    }
   }
+}
+
+.SendMoneyModal-fallbackGroupIcon {
+  color: var(--muted-color);
+  width: 18px;
+  text-align: center;
 }
 
 .SendMoneyModal-recipientInput {
@@ -123,32 +164,21 @@
     gap: 8px;
     width: 100%;
   }
+
+  .Badge {
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .SendMoneyModal-fallbackGroupIcon {
+    width: 22px;
+  }
 }
 
 .SendMoneyModal-searchLoading,
 .SendMoneyModal-searchEmpty {
   padding: 8px 14px;
-}
-
-.SendMoneyModal-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 0.9em;
-
-  &-label {
-    color: var(--muted-color);
-  }
-}
-
-.SendMoneyModal-filterChip {
-  background: var(--body-bg);
-  border: 1px solid var(--muted-more-color);
-
-  &:hover:not([disabled]) {
-    background: var(--body-bg);
-    border-color: var(--primary-color);
-  }
 }

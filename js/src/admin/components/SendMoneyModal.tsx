@@ -17,6 +17,7 @@ import Button from 'flarum/common/components/Button';
 import Switch from 'flarum/common/components/Switch';
 import Avatar from 'flarum/common/components/Avatar';
 import GroupBadge from 'flarum/common/components/GroupBadge';
+import Icon from 'flarum/common/components/Icon';
 import Pill from 'flarum/common/components/Pill';
 import Input from 'flarum/common/components/Input';
 import GambitsAutocompleteDropdown from 'flarum/common/components/GambitsAutocompleteDropdown';
@@ -25,8 +26,6 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import classList from 'flarum/common/utils/classList';
 import username from 'flarum/common/helpers/username';
-import { GambitType } from 'flarum/common/query/IGambit';
-import type IGambit from 'flarum/common/query/IGambit';
 import type Group from 'flarum/common/models/Group';
 import type User from 'flarum/common/models/User';
 
@@ -228,6 +227,10 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
     return this.userSearchResults.filter((user) => !this.selectedUsers.some((selected) => selected.id() === user.id()));
   }
 
+  renderGroupIcon(group: Group): Mithril.Children {
+    return group.icon?.() ? <GroupBadge group={group} /> : <Icon name="fas fa-users" className="SendMoneyModal-fallbackGroupIcon" />;
+  }
+
   renderRecipientsPicker(): Mithril.Children {
     const selectedGroups = this.groupIds.map((id) => app.store.getById<Group>('groups', String(id))).filter((group): group is Group => !!group);
     const matchingGroups = this.availableGroups();
@@ -252,7 +255,7 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
                 this.refresh();
               }}
             >
-              <GroupBadge group={group} />
+              {this.renderGroupIcon(group)}
               <span>{group.namePlural()}</span>
             </Pill>
           ))}
@@ -311,7 +314,7 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
           >
             {matchingGroups.length > 0 && (
               <>
-                <li className="dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.groups')}</li>
+                <li className="Dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.groups')}</li>
                 {matchingGroups.map((group) => (
                   <li className="SendMoneyModal-groupOption">
                     <button
@@ -323,7 +326,7 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
                         this.refresh();
                       }}
                     >
-                      <GroupBadge group={group} />
+                      {this.renderGroupIcon(group)}
                       <span>{group.namePlural()}</span>
                     </button>
                   </li>
@@ -333,8 +336,7 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
 
             {(matchingUsers.length > 0 || this.searchingUsers || (hasQuery && matchingGroups.length === 0)) && (
               <>
-                {matchingGroups.length > 0 && <li className="Dropdown-separator" />}
-                <li className="dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.users')}</li>
+                <li className="Dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.users')}</li>
                 {this.searchingUsers ? (
                   <li className="SendMoneyModal-searchLoading">
                     <LoadingIndicator display="inline" size="small" />
@@ -371,8 +373,6 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
   }
 
   renderFilterSection(): Mithril.Children {
-    const gambits = app.search?.gambits?.for('users').filter((gambit) => gambit.enabled()) || [];
-
     const onFilterChange = (value: string) => {
       this.filterQuery = value;
       this.scheduleFilterRefresh();
@@ -391,52 +391,9 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
             onchange={onFilterChange}
           />
         </GambitsAutocompleteDropdown>
-
-        {gambits.length > 0 && (
-          <div className="SendMoneyModal-filters">
-            <span className="SendMoneyModal-filters-label">{app.translator.trans('huoxin-money-reward.lib.modal.filterBy')}</span>
-            {gambits.flatMap((gambit) => {
-              if (gambit.type === GambitType.Grouped) {
-                const { group, key } = (gambit as IGambit<GambitType.Grouped>).suggestion();
-
-                return (Array.isArray(key) ? key : [key]).map((value) => this.renderFilterChip(`${group}:${value}`));
-              }
-
-              const { key, hint } = (gambit as IGambit<GambitType.KeyValue>).suggestion();
-
-              return this.renderFilterChip(`${key}:`, hint);
-            })}
-          </div>
-        )}
         <div className="helpText">{app.translator.trans('huoxin-money-reward.lib.modal.filterHelp')}</div>
       </div>
     );
-  }
-
-  renderFilterChip(filter: string, hint?: string): Mithril.Children {
-    return (
-      <Button
-        type="button"
-        className="Button UserListPage-filter SendMoneyModal-filterChip"
-        disabled={this.loading}
-        onclick={() => this.addFilterToken(filter)}
-      >
-        <code>{filter}</code>
-        {!!hint && <span className="UserListPage-filter-hint SendMoneyModal-filterHint">{hint}</span>}
-      </Button>
-    );
-  }
-
-  addFilterToken(token: string) {
-    this.filterQuery = this.filterQuery.trim() ? `${this.filterQuery.trim()} ${token}` : token;
-
-    if (token.endsWith(':')) {
-      const input = this.element?.querySelector<HTMLInputElement>('.SendMoneyModal-filter input[type=search]');
-      input?.focus();
-      input?.setSelectionRange(this.filterQuery.length, this.filterQuery.length);
-    } else {
-      this.refresh();
-    }
   }
 
   scheduleFilterRefresh() {

@@ -7,9 +7,9 @@ describe('SendMoneyModal', () => {
     (app.request as jest.Mock).mockReset();
     (app.request as jest.Mock).mockResolvedValue({ userMatchCount: 42 });
     app.store.__setRecords('groups', [
-      { id: () => '1', nameSingular: () => 'Admin', namePlural: () => 'Admins' },
-      { id: () => '2', nameSingular: () => 'Guest', namePlural: () => 'Guests' },
-      { id: () => '3', nameSingular: () => 'Member', namePlural: () => 'Members' },
+      { id: () => '1', nameSingular: () => 'Admin', namePlural: () => 'Admins', icon: () => 'fas fa-wrench' },
+      { id: () => '2', nameSingular: () => 'Guest', namePlural: () => 'Guests', icon: () => null },
+      { id: () => '3', nameSingular: () => 'Member', namePlural: () => 'Members', icon: () => null },
     ]);
     app.store.__setRecords('users', [{ id: () => '10', username: () => 'alice', displayName: () => 'Alice' }]);
   });
@@ -71,7 +71,7 @@ describe('SendMoneyModal', () => {
     expect(submitBtn.attrs.disabled).toBe(false);
   });
 
-  it('toggles to gambit filter mode and renders Filter by pills', () => {
+  it('toggles to gambit filter mode and updates submit state on filter input', () => {
     const modal = new SendMoneyModal();
     modal.oninit({ attrs: {} } as never);
     modal.oncreate({ attrs: {} } as never);
@@ -82,14 +82,13 @@ describe('SendMoneyModal', () => {
     (toggleBtn.attrs.onclick as () => void)();
 
     out = render(modal.view());
-    expect(findAll(out, (v) => matches(v, '.SendMoneyModal-filters')).length).toBe(1);
-    const chips = findAll(out, (v) => matches(v, 'button.Button.SendMoneyModal-filterChip'));
-    expect(chips.length).toBe(2);
+    const filterInput = findAll(out, (v) => matches(v, 'input.FormControl') && v.attrs.type === 'search')[0];
+    expect(filterInput).toBeDefined();
 
     let submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
     expect(submitBtn.attrs.disabled).toBe(true);
 
-    (chips[1].attrs.onclick as () => void)();
+    (filterInput.attrs.oninput as (e: unknown) => void)({ target: { value: 'is:suspended' } });
     out = render(modal.view());
     submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
     expect(submitBtn.attrs.disabled).toBe(false);

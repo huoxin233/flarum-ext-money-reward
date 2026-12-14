@@ -46,8 +46,9 @@ const app = {
       <T = { id?: () => string }>(type: string, id: string): T | undefined =>
         ((storeRecords[type] || []) as { id?: () => string }[]).find((record) => String(record.id?.()) === String(id)) as T | undefined
     ),
-    getById: jest.fn(<T = { id?: () => string }>(type: string, id: string): T | undefined =>
-      ((storeRecords[type] || []) as { id?: () => string }[]).find((record) => String(record.id?.()) === String(id)) as T | undefined
+    getById: jest.fn(
+      <T = { id?: () => string }>(type: string, id: string): T | undefined =>
+        ((storeRecords[type] || []) as { id?: () => string }[]).find((record) => String(record.id?.()) === String(id)) as T | undefined
     ),
     find: jest.fn(<T = unknown[]>(type: string): Promise<T> => Promise.resolve((storeRecords[type] || []) as unknown as T)),
     __setRecords(type: string, records: unknown[]) {

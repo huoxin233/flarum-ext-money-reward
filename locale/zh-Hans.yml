@@ -11,7 +11,6 @@ huoxin-money-reward:
       noRecipients: 请至少选择一个用户组或用户。
       useFilter: 使用搜索 / Gambit 筛选
       useRecipients: 选择用户组与用户
-      filterBy: 筛选条件：
       filterQuery: 用户搜索 / Gambit 筛选条件
       filterPlaceholder: "例如：group:admin -is:suspended"
       filterHelp: 支持使用 Flarum 用户搜索与 Gambit 语法（如 group、email、is:suspended、is:bounced）。

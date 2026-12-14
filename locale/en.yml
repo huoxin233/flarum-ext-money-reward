@@ -11,7 +11,6 @@ huoxin-money-reward:
       noRecipients: Select at least one group or user.
       useFilter: Use search / gambit filter
       useRecipients: Pick groups & users
-      filterBy: "Filter by:"
       filterQuery: User search / gambit filter
       filterPlaceholder: "e.g. group:admin -is:suspended"
       filterHelp: Use Flarum user search and gambits (e.g. group, email, is:suspended, is:bounced).
