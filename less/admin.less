@@ -7,82 +7,148 @@
  * file that was distributed with this source code.
  */
 
-.SendMoneyModal-groups {
-  .Checkbox {
+.SendMoneyModal {
+  @media (min-width: 768px) {
+    max-width: 540px;
+  }
+
+  .Modal-content {
+    overflow: visible;
+  }
+
+  .AutocompleteDropdown {
+    display: block;
+    width: 100%;
+
+    .Dropdown-suggestions {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+  }
+
+  .Input {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 6px;
+    width: 100%;
+
+    .FormControl {
+      width: 100%;
+    }
   }
 }
 
-.SendMoneyModal-searchResults {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  border: 1px solid var(--control-bg);
-  border-radius: var(--border-radius);
-  max-height: 180px;
-  overflow-y: auto;
+.SendMoneyModal-fieldHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 
-  li + li {
-    border-top: 1px solid var(--control-bg);
+.SendMoneyModal-modeToggle {
+  padding: 0;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.SendMoneyModal-recipientPicker {
+  position: relative;
+  display: block;
+}
+
+.SendMoneyModal-recipientBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 36px;
+  padding: 5px 8px;
+  cursor: text;
+
+  &.focused {
+    border-color: var(--primary-color);
   }
 
-  .Button {
+  .Pill {
+    --pill-bg: var(--control-bg);
+    --pill-color: var(--control-color);
+  }
+
+  .Pill-content {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .Pill .Button {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
+
+.SendMoneyModal-recipientInput {
+  flex: 1 1 140px;
+  min-width: 120px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: inherit;
+  font: inherit;
+}
+
+.SendMoneyModal-recipientMenu {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  box-sizing: border-box;
+
+  .UserSearchResult {
+    margin: 0;
+
+    > button {
+      padding: 8px 14px;
+    }
+
+    .Avatar {
+      --size: 24px;
+    }
+  }
+}
+
+.SendMoneyModal-groupOption {
+  > button {
     display: flex;
     align-items: center;
     gap: 8px;
-    text-align: left;
-    border-radius: 0;
-    background: var(--body-bg);
-  }
-
-  .Avatar {
-    --size: 20px;
+    width: 100%;
   }
 }
 
-.SendMoneyModal-userChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.SendMoneyModal-userChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--border-radius);
-  background: var(--control-bg);
-  font-size: 13px;
-
-  .Avatar {
-    --size: 18px;
-  }
-
-  .Button {
-    padding: 0 2px;
-  }
+.SendMoneyModal-searchLoading,
+.SendMoneyModal-searchEmpty {
+  padding: 8px 14px;
 }
 
 .SendMoneyModal-filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 8px;
+  font-size: 0.9em;
+
+  &-label {
+    color: var(--muted-color);
+  }
 }
 
 .SendMoneyModal-filterChip {
-  font-size: 12px;
-  padding: 4px 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
+  background: var(--body-bg);
+  border: 1px solid var(--muted-more-color);
 
-.SendMoneyModal-filterHint {
-  color: var(--muted-color);
+  &:hover:not([disabled]) {
+    background: var(--body-bg);
+    border-color: var(--primary-color);
+  }
 }

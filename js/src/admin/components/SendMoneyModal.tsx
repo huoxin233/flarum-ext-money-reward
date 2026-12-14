@@ -14,22 +14,23 @@ import { IFormModalAttrs } from 'flarum/common/components/FormModal';
 import FormModal from 'flarum/common/components/FormModal';
 import Form from 'flarum/common/components/Form';
 import Button from 'flarum/common/components/Button';
-import Checkbox from 'flarum/common/components/Checkbox';
-import Select from 'flarum/common/components/Select';
 import Switch from 'flarum/common/components/Switch';
 import Avatar from 'flarum/common/components/Avatar';
 import GroupBadge from 'flarum/common/components/GroupBadge';
+import Pill from 'flarum/common/components/Pill';
 import Input from 'flarum/common/components/Input';
 import GambitsAutocompleteDropdown from 'flarum/common/components/GambitsAutocompleteDropdown';
+import UserSearchResult from 'flarum/common/components/UserSearchResult';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
+import classList from 'flarum/common/utils/classList';
 import username from 'flarum/common/helpers/username';
 import { GambitType } from 'flarum/common/query/IGambit';
 import type IGambit from 'flarum/common/query/IGambit';
 import type Group from 'flarum/common/models/Group';
 import type User from 'flarum/common/models/User';
 
-type TargetType = 'all' | 'groups' | 'users' | 'filter';
+type TargetType = 'recipients' | 'filter';
 
 interface SendMoneyResponse {
   userMatchCount: number;
@@ -41,10 +42,11 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
   message: string = '';
   suspended: boolean = false;
   lastActivity: string = '';
-  targetType: TargetType = 'all';
+  targetType: TargetType = 'recipients';
   groupIds: number[] = [];
   selectedUsers: User[] = [];
-  userQuery: string = '';
+  recipientQuery: string = '';
+  recipientDropdownOpen: boolean = false;
   userSearchResults: User[] = [];
   searchingUsers: boolean = false;
   searchTimer: number | null = null;
@@ -52,8 +54,18 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
   filterTimer: number | null = null;
   previewCount: number | null = null;
 
+  oninit(vnode: Mithril.Vnode<IFormModalAttrs, this>) {
+    super.oninit(vnode);
+
+    // Default to the Member group (ID 3) so opening the modal immediately targets all registered users.
+    const memberGroup = app.store.getById<Group>('groups', '3');
+    if (memberGroup) {
+      this.groupIds = [3];
+    }
+  }
+
   className() {
-    return 'Modal--small';
+    return 'SendMoneyModal';
   }
 
   title() {
@@ -81,19 +93,35 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
   }
 
   content() {
-    const groups = app.store
-      .all<Group>('groups')
-      .filter((group) => String(group.id()) !== '2')
-      .sort((a, b) => Number(a.id()) - Number(b.id()));
-
     const missingTargets =
-      (this.targetType === 'groups' && this.groupIds.length === 0) ||
-      (this.targetType === 'users' && this.selectedUsers.length === 0) ||
+      (this.targetType === 'recipients' && this.groupIds.length === 0 && this.selectedUsers.length === 0) ||
       (this.targetType === 'filter' && Object.keys(this.buildFilterParams()).length === 0);
 
     return (
       <div className="Modal-body">
         <Form>
+          <div className="Form-group SendMoneyModal-recipientsGroup">
+            <div className="SendMoneyModal-fieldHeader">
+              <label>{app.translator.trans('huoxin-money-reward.lib.modal.recipients')}</label>
+              <Button
+                type="button"
+                className="Button Button--link SendMoneyModal-modeToggle"
+                disabled={this.loading}
+                onclick={() => {
+                  this.targetType = this.targetType === 'recipients' ? 'filter' : 'recipients';
+                  this.recipientDropdownOpen = false;
+                  this.refresh();
+                }}
+              >
+                {app.translator.trans(
+                  this.targetType === 'recipients' ? 'huoxin-money-reward.lib.modal.useFilter' : 'huoxin-money-reward.lib.modal.useRecipients'
+                )}
+              </Button>
+            </div>
+
+            {this.targetType === 'recipients' ? this.renderRecipientsPicker() : this.renderFilterSection()}
+          </div>
+
           <div className="Form-group">
             <label>{app.translator.trans('huoxin-money-reward.lib.modal.amount')}</label>
             <input
@@ -108,120 +136,6 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
               disabled={this.loading}
             />
           </div>
-
-          <div className="Form-group">
-            <label>{app.translator.trans('huoxin-money-reward.lib.modal.targetType')}</label>
-            <Select
-              value={this.targetType}
-              disabled={this.loading}
-              options={{
-                all: extractText(app.translator.trans('huoxin-money-reward.lib.modal.targetOptions.all')),
-                groups: extractText(app.translator.trans('huoxin-money-reward.lib.modal.targetOptions.groups')),
-                users: extractText(app.translator.trans('huoxin-money-reward.lib.modal.targetOptions.users')),
-                filter: extractText(app.translator.trans('huoxin-money-reward.lib.modal.targetOptions.filter')),
-              }}
-              onchange={(value: TargetType) => {
-                this.targetType = value;
-                this.refresh();
-              }}
-            />
-          </div>
-
-          {this.targetType === 'groups' && (
-            <div className="Form-group SendMoneyModal-groups">
-              <label>{app.translator.trans('huoxin-money-reward.lib.modal.groups')}</label>
-              {groups.map((group) => {
-                const groupId = Number(group.id());
-                const checked = this.groupIds.includes(groupId);
-
-                return (
-                  <Checkbox
-                    state={checked}
-                    disabled={this.loading}
-                    onchange={(nextChecked: boolean) => {
-                      this.groupIds = nextChecked ? Array.from(new Set([...this.groupIds, groupId])) : this.groupIds.filter((id) => id !== groupId);
-                      this.refresh();
-                    }}
-                  >
-                    <GroupBadge group={group} /> {group.namePlural()}
-                  </Checkbox>
-                );
-              })}
-              <div className="helpText">{app.translator.trans('huoxin-money-reward.lib.modal.groupsHelp')}</div>
-            </div>
-          )}
-
-          {this.targetType === 'users' && (
-            <div className="Form-group SendMoneyModal-users">
-              <label>{app.translator.trans('huoxin-money-reward.lib.modal.users')}</label>
-              <input
-                className="FormControl"
-                type="text"
-                value={this.userQuery}
-                disabled={this.loading}
-                placeholder={extractText(app.translator.trans('huoxin-money-reward.lib.modal.usersPlaceholder'))}
-                oninput={(event: Event) => {
-                  this.onUserSearchInput((event.target as HTMLInputElement).value);
-                }}
-              />
-              {this.searchingUsers && <LoadingIndicator display="inline" size="small" />}
-              {this.userSearchResults.length > 0 ? (
-                <ul className="SendMoneyModal-searchResults">
-                  {this.userSearchResults.map((user) => {
-                    const alreadyAdded = this.selectedUsers.some((selected) => selected.id() === user.id());
-
-                    return (
-                      <li>
-                        <Button
-                          type="button"
-                          className="Button Button--block"
-                          disabled={alreadyAdded || this.loading}
-                          onclick={() => {
-                            if (!alreadyAdded) {
-                              this.selectedUsers = [...this.selectedUsers, user];
-                              this.userQuery = '';
-                              this.userSearchResults = [];
-                              this.refresh();
-                            }
-                          }}
-                        >
-                          <Avatar user={user} /> {username(user)}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                this.userQuery.trim().length > 0 &&
-                !this.searchingUsers && <div className="helpText">{app.translator.trans('huoxin-money-reward.lib.modal.usersEmpty')}</div>
-              )}
-
-              {this.selectedUsers.length > 0 ? (
-                <div className="SendMoneyModal-userChips">
-                  {this.selectedUsers.map((user) => (
-                    <span className="SendMoneyModal-userChip">
-                      <Avatar user={user} /> {username(user)}{' '}
-                      <Button
-                        type="button"
-                        className="Button Button--icon Button--link"
-                        icon="fas fa-times"
-                        aria-label={extractText(app.translator.trans('huoxin-money-reward.lib.modal.removeUser'))}
-                        disabled={this.loading}
-                        onclick={() => {
-                          this.selectedUsers = this.selectedUsers.filter((selected) => selected.id() !== user.id());
-                          this.refresh();
-                        }}
-                      />
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <div className="helpText">{app.translator.trans('huoxin-money-reward.lib.modal.noUsersSelected')}</div>
-              )}
-            </div>
-          )}
-
-          {this.targetType === 'filter' && this.renderFilterSection()}
 
           <div className="Form-group">
             <Switch
@@ -299,6 +213,163 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
     );
   }
 
+  availableGroups(): Group[] {
+    const query = this.recipientQuery.trim().toLocaleLowerCase();
+
+    return app.store
+      .all<Group>('groups')
+      .filter((group) => String(group.id()) !== '2')
+      .filter((group) => !this.groupIds.includes(Number(group.id())))
+      .filter((group) => !query || group.namePlural().toLocaleLowerCase().includes(query) || group.nameSingular().toLocaleLowerCase().includes(query))
+      .sort((a, b) => Number(a.id()) - Number(b.id()));
+  }
+
+  availableUsers(): User[] {
+    return this.userSearchResults.filter((user) => !this.selectedUsers.some((selected) => selected.id() === user.id()));
+  }
+
+  renderRecipientsPicker(): Mithril.Children {
+    const selectedGroups = this.groupIds.map((id) => app.store.getById<Group>('groups', String(id))).filter((group): group is Group => !!group);
+    const matchingGroups = this.availableGroups();
+    const matchingUsers = this.availableUsers();
+    const hasQuery = this.recipientQuery.trim().length > 0;
+    const showDropdown = this.recipientDropdownOpen && (matchingGroups.length > 0 || matchingUsers.length > 0 || this.searchingUsers || hasQuery);
+
+    return (
+      <div className={classList('Dropdown SendMoneyModal-recipientPicker', { open: showDropdown })}>
+        <div
+          className={classList('FormControl SendMoneyModal-recipientBox', { focused: this.recipientDropdownOpen })}
+          onclick={() => {
+            this.element?.querySelector<HTMLInputElement>('.SendMoneyModal-recipientInput')?.focus();
+          }}
+        >
+          {selectedGroups.map((group) => (
+            <Pill
+              deletable={!this.loading}
+              className="Pill-alt"
+              ondelete={() => {
+                this.groupIds = this.groupIds.filter((id) => id !== Number(group.id()));
+                this.refresh();
+              }}
+            >
+              <GroupBadge group={group} />
+              <span>{group.namePlural()}</span>
+            </Pill>
+          ))}
+          {this.selectedUsers.map((user) => (
+            <Pill
+              deletable={!this.loading}
+              className="Pill-alt"
+              ondelete={() => {
+                this.selectedUsers = this.selectedUsers.filter((selected) => selected.id() !== user.id());
+                this.refresh();
+              }}
+            >
+              <Avatar user={user} />
+              <span>{username(user)}</span>
+            </Pill>
+          ))}
+          <input
+            type="text"
+            className="SendMoneyModal-recipientInput"
+            value={this.recipientQuery}
+            disabled={this.loading}
+            placeholder={
+              selectedGroups.length === 0 && this.selectedUsers.length === 0
+                ? extractText(app.translator.trans('huoxin-money-reward.lib.modal.recipientsPlaceholder'))
+                : ''
+            }
+            onfocus={() => {
+              this.recipientDropdownOpen = true;
+            }}
+            onblur={() => {
+              this.recipientDropdownOpen = false;
+            }}
+            oninput={(event: Event) => {
+              this.onRecipientSearchInput((event.target as HTMLInputElement).value);
+            }}
+            onkeydown={(event: KeyboardEvent) => {
+              if (event.key === 'Backspace' && !this.recipientQuery && !this.loading) {
+                if (this.selectedUsers.length > 0) {
+                  this.selectedUsers = this.selectedUsers.slice(0, -1);
+                  this.refresh();
+                } else if (this.groupIds.length > 0) {
+                  this.groupIds = this.groupIds.slice(0, -1);
+                  this.refresh();
+                }
+              }
+            }}
+          />
+        </div>
+
+        {showDropdown && (
+          <ul
+            className="Dropdown-menu SendMoneyModal-recipientMenu"
+            onmousedown={(event: MouseEvent) => {
+              event.preventDefault();
+            }}
+          >
+            {matchingGroups.length > 0 && (
+              <>
+                <li className="dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.groups')}</li>
+                {matchingGroups.map((group) => (
+                  <li className="SendMoneyModal-groupOption">
+                    <button
+                      type="button"
+                      disabled={this.loading}
+                      onclick={() => {
+                        this.groupIds = Array.from(new Set([...this.groupIds, Number(group.id())]));
+                        this.recipientQuery = '';
+                        this.refresh();
+                      }}
+                    >
+                      <GroupBadge group={group} />
+                      <span>{group.namePlural()}</span>
+                    </button>
+                  </li>
+                ))}
+              </>
+            )}
+
+            {(matchingUsers.length > 0 || this.searchingUsers || (hasQuery && matchingGroups.length === 0)) && (
+              <>
+                {matchingGroups.length > 0 && <li className="Dropdown-separator" />}
+                <li className="dropdown-header">{app.translator.trans('huoxin-money-reward.lib.modal.users')}</li>
+                {this.searchingUsers ? (
+                  <li className="SendMoneyModal-searchLoading">
+                    <LoadingIndicator display="inline" size="small" />
+                  </li>
+                ) : matchingUsers.length > 0 ? (
+                  matchingUsers.map((user) => (
+                    <UserSearchResult
+                      user={user}
+                      query={this.recipientQuery}
+                      disabled={this.loading}
+                      onclick={() => {
+                        if (!this.selectedUsers.some((selected) => selected.id() === user.id())) {
+                          this.selectedUsers = [...this.selectedUsers, user];
+                        }
+                        this.recipientQuery = '';
+                        this.userSearchResults = [];
+                        this.refresh();
+                      }}
+                    />
+                  ))
+                ) : (
+                  <li className="SendMoneyModal-searchEmpty helpText">{app.translator.trans('huoxin-money-reward.lib.modal.usersEmpty')}</li>
+                )}
+              </>
+            )}
+          </ul>
+        )}
+
+        {selectedGroups.length === 0 && this.selectedUsers.length === 0 && (
+          <div className="helpText">{app.translator.trans('huoxin-money-reward.lib.modal.noRecipients')}</div>
+        )}
+      </div>
+    );
+  }
+
   renderFilterSection(): Mithril.Children {
     const gambits = app.search?.gambits?.for('users').filter((gambit) => gambit.enabled()) || [];
 
@@ -308,11 +379,11 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
     };
 
     return (
-      <div className="Form-group SendMoneyModal-filter">
-        <label>{app.translator.trans('huoxin-money-reward.lib.modal.filterQuery')}</label>
+      <div className="SendMoneyModal-filter">
         <GambitsAutocompleteDropdown resource="users" query={this.filterQuery} onchange={onFilterChange}>
           <Input
             type="search"
+            prefixIcon="fas fa-filter"
             clearable={true}
             disabled={this.loading}
             placeholder={extractText(app.translator.trans('huoxin-money-reward.lib.modal.filterPlaceholder'))}
@@ -323,6 +394,7 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
 
         {gambits.length > 0 && (
           <div className="SendMoneyModal-filters">
+            <span className="SendMoneyModal-filters-label">{app.translator.trans('huoxin-money-reward.lib.modal.filterBy')}</span>
             {gambits.flatMap((gambit) => {
               if (gambit.type === GambitType.Grouped) {
                 const { group, key } = (gambit as IGambit<GambitType.Grouped>).suggestion();
@@ -343,9 +415,14 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
 
   renderFilterChip(filter: string, hint?: string): Mithril.Children {
     return (
-      <Button type="button" className="Button SendMoneyModal-filterChip" disabled={this.loading} onclick={() => this.addFilterToken(filter)}>
+      <Button
+        type="button"
+        className="Button UserListPage-filter SendMoneyModal-filterChip"
+        disabled={this.loading}
+        onclick={() => this.addFilterToken(filter)}
+      >
         <code>{filter}</code>
-        {!!hint && <span className="SendMoneyModal-filterHint">{hint}</span>}
+        {!!hint && <span className="UserListPage-filter-hint SendMoneyModal-filterHint">{hint}</span>}
       </Button>
     );
   }
@@ -391,8 +468,9 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
     return result;
   }
 
-  onUserSearchInput(value: string) {
-    this.userQuery = value;
+  onRecipientSearchInput(value: string) {
+    this.recipientQuery = value;
+    this.recipientDropdownOpen = true;
 
     if (this.searchTimer !== null) {
       window.clearTimeout(this.searchTimer);
@@ -423,10 +501,32 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
     }, 250);
   }
 
+  send(dryRun: boolean) {
+    return app.request<SendMoneyResponse>({
+      method: 'POST',
+      url: app.forum.attribute('apiUrl') + '/money-reward/send-to-all',
+      errorHandler: this.onerror.bind(this),
+      body: {
+        amount: this.amount,
+        notify: this.notify,
+        message: this.message,
+        suspended: this.suspended,
+        lastActivity: this.lastActivity,
+        targetType: this.targetType,
+        groupIds: this.targetType === 'recipients' ? this.groupIds : [],
+        userIds: this.targetType === 'recipients' ? this.selectedUsers.map((user) => Number(user.id())) : [],
+        filter: this.targetType === 'filter' ? this.buildFilterParams() : {},
+        filterQuery: this.targetType === 'filter' ? this.filterQuery.trim() : '',
+        dryRun,
+      },
+    });
+  }
+
   refresh() {
     this.previewCount = null;
+    m.redraw();
 
-    this.request(true)
+    this.send(true)
       .then((response) => {
         this.previewCount = response.userMatchCount;
         m.redraw();
@@ -437,49 +537,28 @@ export default class SendMoneyModal extends FormModal<IFormModalAttrs> {
       });
   }
 
-  request(dryRun: boolean = false): Promise<SendMoneyResponse> {
-    const filter = this.targetType === 'filter' ? this.buildFilterParams() : {};
-
-    return app.request<SendMoneyResponse>({
-      method: 'POST',
-      url: app.forum.attribute('apiUrl') + '/money-reward/send-to-all',
-      extract: false,
-      errorHandler: this.onerror.bind(this),
-      body: {
-        targetType: this.targetType,
-        groupIds: this.targetType === 'groups' ? this.groupIds : [],
-        userIds: this.targetType === 'users' ? this.selectedUsers.map((user) => Number(user.id())) : [],
-        filter,
-        filterQuery: this.targetType === 'filter' ? this.filterQuery.trim() : '',
-        suspended: this.suspended,
-        lastActivity: this.lastActivity,
-        amount: this.amount,
-        notify: this.notify,
-        message: this.message,
-        dryRun,
-      },
-    });
-  }
-
   onsubmit(event: Event) {
     event.preventDefault();
 
-    this.loading = true;
+    if (!this.loading) {
+      this.loading = true;
 
-    this.request()
-      .then((response) => {
-        this.hide();
-
-        app.alerts.show(
-          { type: 'success' },
-          app.translator.trans('huoxin-money-reward.lib.modal.success', {
-            count: response.userMatchCount,
-          })
-        );
-      })
-      .catch(() => {
-        this.loading = false;
-        m.redraw();
-      });
+      this.send(false).then(
+        (response) => {
+          this.loading = false;
+          app.alerts.show(
+            { type: 'success' },
+            app.translator.trans('huoxin-money-reward.lib.modal.success', {
+              count: response.userMatchCount,
+            })
+          );
+          this.hide();
+        },
+        () => {
+          this.loading = false;
+          m.redraw();
+        }
+      );
+    }
   }
 }

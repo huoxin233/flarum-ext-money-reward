@@ -3,19 +3,15 @@ huoxin-money-reward:
     modal:
       title: Send money to users
       amount: Amount
-      targetType: Recipients
-      targetOptions:
-        all: All users
-        groups: User groups
-        users: Specific users
-        filter: Search / Gambit filter
+      recipients: Recipients
       groups: User groups
-      groupsHelp: Select one or more groups. Selecting the Member group matches all registered users.
       users: Users
-      usersPlaceholder: Search users by username...
-      usersEmpty: No matching users found.
-      noUsersSelected: Select at least one user.
-      removeUser: Remove user
+      recipientsPlaceholder: Search user groups or users...
+      usersEmpty: No matching groups or users found.
+      noRecipients: Select at least one group or user.
+      useFilter: Use search / gambit filter
+      useRecipients: Pick groups & users
+      filterBy: "Filter by:"
       filterQuery: User search / gambit filter
       filterPlaceholder: "e.g. group:admin -is:suspended"
       filterHelp: Use Flarum user search and gambits (e.g. group, email, is:suspended, is:bounced).
@@ -83,3 +79,4 @@ huoxin-money-reward:
       decimals: The amount is limited to {decimals} decimals.
       notEnoughFunds: Not enough funds.
       invalidFilter: The user search filter is empty or unsupported.
+      noRecipients: Select at least one group or user.

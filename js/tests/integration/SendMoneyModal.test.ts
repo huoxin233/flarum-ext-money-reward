@@ -7,18 +7,23 @@ describe('SendMoneyModal', () => {
     (app.request as jest.Mock).mockReset();
     (app.request as jest.Mock).mockResolvedValue({ userMatchCount: 42 });
     app.store.__setRecords('groups', [
-      { id: () => '1', namePlural: () => 'Admins' },
-      { id: () => '2', namePlural: () => 'Guests' },
-      { id: () => '3', namePlural: () => 'Members' },
+      { id: () => '1', nameSingular: () => 'Admin', namePlural: () => 'Admins' },
+      { id: () => '2', nameSingular: () => 'Guest', namePlural: () => 'Guests' },
+      { id: () => '3', nameSingular: () => 'Member', namePlural: () => 'Members' },
     ]);
+    app.store.__setRecords('users', [{ id: () => '10', username: () => 'alice', displayName: () => 'Alice' }]);
   });
 
-  it('always renders notify and suspended switches and enables submit on live input', () => {
+  it('defaults to Member group pill in unified Recipients box and enables submit on amount input', () => {
     const modal = new SendMoneyModal();
     modal.oninit({ attrs: {} } as never);
     modal.oncreate({ attrs: {} } as never);
 
     let out = render(modal.view());
+
+    // Recipients box is rendered at the top with default Member Pill
+    const pills = findAll(out, (v) => matches(v, 'span.Pill'));
+    expect(pills.length).toBe(1);
 
     const switches = findAll(out, (v) => v.tag === 'input' && v.attrs.type === 'checkbox');
     expect(switches.length).toBe(2);
@@ -33,51 +38,57 @@ describe('SendMoneyModal', () => {
     expect(submitBtn.attrs.disabled).toBe(false);
   });
 
-  it('supports switching targetType to groups and excluding guests', () => {
+  it('supports mixing groups and users in unified Recipients dropdown without Guests', () => {
     const modal = new SendMoneyModal();
     modal.oninit({ attrs: {} } as never);
     modal.oncreate({ attrs: {} } as never);
     modal.amount = '10';
 
+    // Remove default Members pill
     let out = render(modal.view());
-    const select = findAll(out, (v) => matches(v, 'select.FormControl'))[0];
-    (select.attrs.onchange as (e: unknown) => void)({ target: { value: 'groups' } });
+    const removeDefault = findAll(out, (v) => matches(v, 'span.Pill'))[0];
+    const deleteBtn = findAll(removeDefault, (v) => v.tag === 'button')[0];
+    (deleteBtn.attrs.onclick as () => void)();
 
     out = render(modal.view());
-    const checkboxes = findAll(out, (v) => v.tag === 'input' && v.attrs.type === 'checkbox');
-    // 2 group checkboxes (Admins, Members — Guests excluded) + 2 switches (notify, suspended)
-    expect(checkboxes.length).toBe(4);
-
-    // Submit disabled until at least one group is selected
+    expect(findAll(out, (v) => matches(v, 'span.Pill')).length).toBe(0);
     let submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
     expect(submitBtn.attrs.disabled).toBe(true);
 
-    (checkboxes[0].attrs.onchange as (checked: boolean) => void)(true);
+    // Focusing recipient input opens unified dropdown with non-Guest groups
+    const recipientInput = findAll(out, (v) => matches(v, 'input.SendMoneyModal-recipientInput'))[0];
+    (recipientInput.attrs.onfocus as () => void)();
+
     out = render(modal.view());
+    const groupOptions = findAll(out, (v) => matches(v, 'li.SendMoneyModal-groupOption'));
+    expect(groupOptions.length).toBe(2); // Admins + Members (Guests excluded)
+
+    // Pick Admins group
+    (findAll(groupOptions[0], (v) => v.tag === 'button')[0].attrs.onclick as () => void)();
+    out = render(modal.view());
+    expect(findAll(out, (v) => matches(v, 'span.Pill')).length).toBe(1);
     submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
     expect(submitBtn.attrs.disabled).toBe(false);
   });
 
-  it('renders user gambit filter input and chips in filter mode', () => {
+  it('toggles to gambit filter mode and renders Filter by pills', () => {
     const modal = new SendMoneyModal();
     modal.oninit({ attrs: {} } as never);
     modal.oncreate({ attrs: {} } as never);
     modal.amount = '10';
 
     let out = render(modal.view());
-    const select = findAll(out, (v) => matches(v, 'select.FormControl'))[0];
-    (select.attrs.onchange as (e: unknown) => void)({ target: { value: 'filter' } });
+    const toggleBtn = findAll(out, (v) => matches(v, 'button.SendMoneyModal-modeToggle'))[0];
+    (toggleBtn.attrs.onclick as () => void)();
 
     out = render(modal.view());
     expect(findAll(out, (v) => matches(v, '.SendMoneyModal-filters')).length).toBe(1);
     const chips = findAll(out, (v) => matches(v, 'button.Button.SendMoneyModal-filterChip'));
     expect(chips.length).toBe(2);
 
-    // Submit disabled until a filter query is entered
     let submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
     expect(submitBtn.attrs.disabled).toBe(true);
 
-    // Clicking the grouped chip (`is:suspended`) populates filterQuery and enables submit
     (chips[1].attrs.onclick as () => void)();
     out = render(modal.view());
     submitBtn = findAll(out, (v) => v.tag === 'button' && v.attrs.type === 'submit')[0];
