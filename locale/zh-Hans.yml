@@ -52,7 +52,7 @@ huoxin-money-reward:
       money_received: 管理员向全体用户发放奖励
     post:
       action: 打赏
-      section: 打赏记录
+      section: 本楼收到的打赏
     record:
       from: 来自
       to: 给
