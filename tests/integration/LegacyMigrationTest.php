@@ -19,6 +19,8 @@ use Illuminate\Database\Schema\Blueprint;
 
 class LegacyMigrationTest extends TestCase
 {
+    protected bool $createdMoneyHistoryTable = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,6 +38,9 @@ class LegacyMigrationTest extends TestCase
 
         $schema->dropIfExists('money_rewards');
         $schema->dropIfExists('money_to_all');
+        if ($this->createdMoneyHistoryTable) {
+            $schema->dropIfExists('user_money_history');
+        }
 
         // Clean up DML rows explicitly because Schema DDL implicitly commits in MySQL before parent::tearDown() rolls back.
         $connection->table('huoxin_money_rewards')->where('id', 7)->delete();
@@ -71,6 +76,9 @@ class LegacyMigrationTest extends TestCase
 
         $schema->dropIfExists('money_rewards');
         $schema->dropIfExists('money_to_all');
+        if ($this->createdMoneyHistoryTable) {
+            $schema->dropIfExists('user_money_history');
+        }
 
         $schema->create('money_rewards', function (Blueprint $table) {
             $table->increments('id');
@@ -163,5 +171,92 @@ class LegacyMigrationTest extends TestCase
                 ->where('permission', 'huoxin-money-reward.seeMoneyRewardHistory')
                 ->exists()
         );
+    }
+
+    /** @test */
+    public function it_migrates_legacy_money_history_source_keys_and_backfills_discussion_id(): void
+    {
+        /** @var ConnectionInterface $connection */
+        $connection = $this->app()->getContainer()->make(ConnectionInterface::class);
+        $schema = $connection->getSchemaBuilder();
+
+        if (! $schema->hasTable('user_money_history')) {
+            $schema->create('user_money_history', function (Blueprint $table): void {
+                $table->increments('id');
+                $table->integer('user_id');
+                $table->double('balance_delta')->default(0);
+                $table->string('source');
+                $table->string('source_key', 255)->nullable();
+                $table->text('source_params')->nullable();
+                $table->double('balance_before')->default(0);
+                $table->double('balance_after')->default(0);
+                $table->integer('actor_id')->default(0);
+                $table->dateTime('created_at');
+            });
+            $this->createdMoneyHistoryTable = true;
+        }
+
+        $now = Carbon::now()->toDateTimeString();
+
+        $sentId = $connection->table('user_money_history')->insertGetId([
+            'user_id' => 1,
+            'balance_delta' => -10,
+            'source' => 'POST_TIP_REWARD',
+            'source_key' => 'clarkwinkelmann-money-rewards.forum.money-history.sent',
+            'source_params' => json_encode([
+                'postNumber' => 3,
+                'postLinkHref' => '/d/42/3',
+                'giverUsername' => 'alice',
+                'receiverUsername' => 'bob',
+            ]),
+            'balance_before' => 50,
+            'balance_after' => 40,
+            'actor_id' => 1,
+            'created_at' => $now,
+        ]);
+
+        $receivedId = $connection->table('user_money_history')->insertGetId([
+            'user_id' => 2,
+            'balance_delta' => 10,
+            'source' => 'POST_TIP_REWARD',
+            'source_key' => 'clarkwinkelmann-money-rewards.forum.money-history.received',
+            'source_params' => json_encode([
+                'postNumber' => 3,
+                'discussionId' => 42,
+                'postLinkHref' => '/d/42/3',
+                'giverUsername' => 'alice',
+                'receiverUsername' => 'bob',
+            ]),
+            'balance_before' => 0,
+            'balance_after' => 10,
+            'actor_id' => 1,
+            'created_at' => $now,
+        ]);
+
+        $bulkId = $connection->table('user_money_history')->insertGetId([
+            'user_id' => 2,
+            'balance_delta' => 100,
+            'source' => 'MONEY_TO_ALL',
+            'source_key' => 'clarkwinkelmann-money-to-all.forum.money-history.money_received',
+            'source_params' => null,
+            'balance_before' => 10,
+            'balance_after' => 110,
+            'actor_id' => 1,
+            'created_at' => $now,
+        ]);
+
+        $migration = require __DIR__.'/../../migrations/2026_12_14_000001_migrate_legacy_money_history_source_keys.php';
+        $migration['up']($schema);
+
+        $sentRow = $connection->table('user_money_history')->where('id', $sentId)->first();
+        $receivedRow = $connection->table('user_money_history')->where('id', $receivedId)->first();
+        $bulkRow = $connection->table('user_money_history')->where('id', $bulkId)->first();
+
+        $this->assertSame('huoxin-money-reward.forum.money-history.sent', $sentRow->source_key);
+        $sentParams = json_decode((string) $sentRow->source_params, true);
+        $this->assertSame(42, $sentParams['discussionId']);
+
+        $this->assertSame('huoxin-money-reward.forum.money-history.received', $receivedRow->source_key);
+        $this->assertSame('huoxin-money-reward.forum.money-history.money_received', $bulkRow->source_key);
     }
 }
