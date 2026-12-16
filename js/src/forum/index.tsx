@@ -18,7 +18,6 @@ import type ItemList from 'flarum/common/utils/ItemList';
 import type UserPage from 'flarum/forum/components/UserPage';
 import type CommentPost from 'flarum/forum/components/CommentPost';
 import type Mithril from 'mithril';
-import RewardModal from './components/RewardModal';
 import PostRewards from './components/PostRewards';
 import MoneyReceivedNotification from './components/MoneyReceivedNotification';
 
@@ -54,7 +53,7 @@ app.initializers.add('huoxin-money-reward', () => {
       'money-reward',
       <Button
         onclick={() => {
-          app.modal.show(RewardModal, {
+          app.modal.show(() => import('./components/RewardModal'), {
             post,
           });
         }}

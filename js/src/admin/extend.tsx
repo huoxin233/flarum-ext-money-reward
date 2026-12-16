@@ -1,13 +1,12 @@
 import Extend from 'flarum/common/extenders';
 import app from 'flarum/admin/app';
 import Button from 'flarum/common/components/Button';
-import SendMoneyModal from './components/SendMoneyModal';
 
 const adminExtenders = [
   new Extend.Admin()
     .customSetting(() => (
       <div className="Form-group">
-        <Button className="Button" onclick={() => app.modal.show(SendMoneyModal)}>
+        <Button className="Button" onclick={() => app.modal.show(() => import('./components/SendMoneyModal'))}>
           {app.translator.trans('huoxin-money-reward.admin.settings.send')}
         </Button>
       </div>
