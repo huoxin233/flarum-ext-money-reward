@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Latest Stable Version](https://img.shields.io/packagist/v/huoxin/money-reward.svg)](https://packagist.org/packages/huoxin/money-reward) [![Total Downloads](https://img.shields.io/packagist/dt/huoxin/money-reward.svg)](https://packagist.org/packages/huoxin/money-reward) [![Review](https://floxum.com/extension/huoxin/money-reward/badge/review)](https://floxum.com/extension/huoxin/money-reward) [![Review Score](https://floxum.com/extension/huoxin/money-reward/badge/review-score)](https://floxum.com/extension/huoxin/money-reward)
 
-A [Flarum](https://flarum.org) extension that combines post money rewards and admin bulk money distribution into a single maintained package.
+A [Flarum](https://flarum.org) extension that combines [Money Rewards](https://github.com/clarkwinkelmann/flarum-ext-money-rewards) and [Money to all](https://github.com/clarkwinkelmann/flarum-ext-money-to-all) into a single maintained package.
 
 Works with both [antoinefr/flarum-ext-money](https://github.com/AntoineFr/flarum-ext-money) and [huoxin/money-with-history](https://github.com/huoxin233/flarum-ext-money-with-history) (automatically using `BalanceManager` for transaction history when installed), and logs bulk payouts and minted rewards to `flarum/audit` when enabled.
 
@@ -38,6 +38,9 @@ php flarum migrate
 php flarum cache:clear
 ```
 
+## Screenshots
+<img width="884" height="1507" alt="image" src="https://github.com/user-attachments/assets/5b531bce-bbab-47ef-a401-d0acf66fc1a5" />
+
 ## Credits
 
 This extension forks, combines, and continues maintenance of 2 MIT-licensed Flarum extensions originally created by [Clark Winkelmann](https://github.com/clarkwinkelmann/flarum-ext-money-rewards) (originally sponsored by `annonny`):
@@ -49,3 +52,4 @@ This extension forks, combines, and continues maintenance of 2 MIT-licensed Flar
 
 - [Packagist](https://packagist.org/packages/huoxin/money-reward)
 - [GitHub](https://github.com/huoxin233/flarum-ext-money-reward)
+- [Discuss](https://discuss.flarum.org/d/40688)
