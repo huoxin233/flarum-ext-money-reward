@@ -13,7 +13,7 @@ huoxin-money-reward:
       useRecipients: 选择用户组与用户
       filterQuery: 用户搜索 / Gambit 筛选条件
       filterPlaceholder: "例如：group:admin -is:suspended"
-      filterHelp: 支持使用 Flarum 用户搜索与 Gambit 语法（如 group、email、is:suspended、is:bounced）。
+      filterHelp: 支持使用 Flarum 用户搜索与 Gambit 语法（如 group、email、is:suspended）。
       notify: 向用户发送站内通知
       message: 消息
       messagePlaceholder: 启用通知以附带自定义消息

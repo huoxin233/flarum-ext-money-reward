@@ -13,7 +13,7 @@ huoxin-money-reward:
       useRecipients: Pick groups & users
       filterQuery: User search / gambit filter
       filterPlaceholder: "e.g. group:admin -is:suspended"
-      filterHelp: Use Flarum user search and gambits (e.g. group, email, is:suspended, is:bounced).
+      filterHelp: Use Flarum user search and gambits (e.g. group, email, is:suspended).
       notify: Send web notification to users
       message: Message
       messagePlaceholder: Enable notification to include a message
